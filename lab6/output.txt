@@ -1,0 +1,51 @@
+Lab 6 / Variant 8
+0! = 1; 5! = 120; 20! = 2432902008176640000
+C(5,2) = 10; C(67,33) = 14226520737620288370
+Partitions of 5 (positive, nondecreasing):
+1 + 1 + 1 + 1 + 1
+1 + 1 + 1 + 2
+1 + 1 + 3
+1 + 2 + 2
+1 + 4
+2 + 3
+5
+Partition count: 7
+Subsets of {1,2,3}:
+{}
+3
+2
+2 3
+1
+1 3
+1 2
+1 2 3
+Subset count: 8
+Original:         (2,A) (2,B) (1,C) 
+Selection:        (1,C) (2,B) (2,A) 
+Stable selection: (1,C) (2,A) (2,B) 
+Tests: PASS (1093 arrays; recursion; limits; stability)
+
+SORT BENCHMARK: n=1500, seed=806, median of 7 runs
+Copy and verification excluded; counters included.
+dataset    algorithm          us      comparisons  moves
+random     bubble               1221.80      1122170   1672461
+random     insertion             295.50       558981    560485
+random     selection             454.50      1124250      4479
+random     stable_selection      486.70      1124250    560475
+sorted     bubble                  0.50         1499         0
+sorted     insertion               2.20         1499      2998
+sorted     selection             391.50      1124250         0
+sorted     stable_selection      375.30      1124250         0
+reverse    bubble               1725.20      1124250   3372363
+reverse    insertion             570.60      1124245   1127119
+reverse    selection             440.30      1124250      2406
+reverse    stable_selection      459.40      1124250   1127119
+nearly     bubble                465.90      1072569     55014
+nearly     insertion              12.80        19837     21336
+nearly     selection             387.00      1124250        51
+nearly     stable_selection      399.80      1124250     21254
+
+RECURSION VS ITERATION (median ns/call, 7 batches)
+factorial(20): recursive=5.58, iterative=7.23
+C(30,15): memo recursive=4604.50, iterative=274.10
+All checks: PASS
