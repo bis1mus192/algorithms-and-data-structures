@@ -1,0 +1,8 @@
+Stack without odd (top -> bottom): 4 2 0 -2 
+Queue [1 2 3 2 1] palindrome: true
+Queue [2 2 1 7] palindrome: false
+Deque without odd (front -> back): -2 0 2 4 
+Min-heap pop order: -5 0 10 10 20 30 50 
+Empty access exceptions: PASS
+Boundary, growth, wrap-around, order tests: PASS
+All tests: PASS
