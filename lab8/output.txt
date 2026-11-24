@@ -1,0 +1,19 @@
+Lab 8 | Variant 8 | All tests passed
+Age 18: iterative=0 recursive=0 name=Anna
+Age 21: iterative=2 recursive=2 name=Daniil
+Age 35: iterative=3 recursive=3 name=Elena
+Age 99: iterative=-1 recursive=-1
+Key 20 after update: twenty
+Key 20 after removal: not found
+10000 queries; median of 7 runs; time in us
+N scenario iterative recursive hash load
+1000 hit 973.700 778.000 138.800 0.500
+1000 miss 794.200 797.400 202.500 0.500
+1000 mixed 749.100 700.800 115.300 0.500
+10000 hit 1013.600 1008.000 138.800 0.500
+10000 miss 935.400 890.000 223.000 0.500
+10000 mixed 845.900 912.600 153.800 0.500
+100000 hit 2072.100 2303.300 350.700 0.500
+100000 miss 1832.300 2676.200 754.200 0.500
+100000 mixed 2228.200 2370.800 513.400 0.500
+benchmark.csv saved. Checksum: 54467
