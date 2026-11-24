@@ -1,0 +1,11 @@
+Singly original: [-2, 0, 1, 2, 2, 4, 5, 6]
+Remove even (6): [1, 5]
+Doubly original: [1, 2, 3, 2, 1]
+Reverse traversal: [1, 2, 3, 2, 1]
+Odd palindrome: true
+After insert 4: [2, 3, 4, 2]
+Palindrome: false
+Even palindrome: true
+String palindrome: true
+Empty palindrome: true
+Tests: PASS
