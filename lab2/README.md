@@ -38,5 +38,5 @@ ArrayAccumulator хранит vector и проверяет сумму при ч�
 
 Фрагменты преподавателя не приложены: разобраны примеры A-E из методички.
 Репозиторий: https://github.com/bis1mus192/algorithms-and-data-structures/tree/main/lab2
-Репозиторий закрытый; преподавателю потребуется доступ.
+
 
