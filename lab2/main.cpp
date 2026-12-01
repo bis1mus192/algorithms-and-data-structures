@@ -1,4 +1,4 @@
-// Laboratory 2, variant 8, C++17.
+// Лабораторная работа №2, вариант 8, стандарт C++17.
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -12,7 +12,7 @@
 #include <type_traits>
 #include <vector>
 
-// O(n) comparisons, O(1) additional storage. Nonempty array required.
+// Поиск минимума: время O(n), дополнительная память O(1). Массив должен быть непустым.
 template<class T> T findMin(const T arr[], int n) {
     if (!arr || n <= 0) throw std::invalid_argument("empty array");
     T result = arr[0];
@@ -21,7 +21,7 @@ template<class T> T findMin(const T arr[], int n) {
     return result;
 }
 
-// Both implementations use the same checked arithmetic.
+// Обе реализации используют сложение с одинаковой проверкой переполнения.
 template<class T> T checkedAdd(T a, T b) {
     static_assert(std::is_arithmetic_v<T> && !std::is_same_v<T, bool>);
     if constexpr (std::is_integral_v<T>) {
@@ -40,7 +40,7 @@ template<class T> T checkedAdd(T a, T b) {
     return result;
 }
 
-// Incremental sum: each operation and storage are O(1).
+// Накопитель с готовой суммой: каждая операция и объём памяти имеют сложность O(1).
 template<class T> class Accumulator {
     T sum_{};
     std::size_t count_ = 0;
@@ -48,7 +48,7 @@ public:
     void add(T value) {
         if (count_ == std::numeric_limits<std::size_t>::max())
             throw std::overflow_error("count overflow");
-        T next = checkedAdd(sum_, value); // Commit only after validation.
+        T next = checkedAdd(sum_, value); // Изменяем состояние только после успешной проверки.
         sum_ = next;
         ++count_;
     }
@@ -60,7 +60,7 @@ public:
     }
 };
 
-// Reference implementation: stores all values, recomputes sum on request.
+// Реализация для сравнения: хранит все числа и заново вычисляет сумму при каждом запросе.
 template<class T> class ArrayAccumulator {
     std::vector<T> data_;
 public:
@@ -127,7 +127,7 @@ void tests() {
               << ", average=" << static_cast<double>(y.getAverage()) << '\n';
 }
 
-// Volatile input/output prevents removing the measured work.
+// Чтение и запись volatile-переменных мешают оптимизатору удалить измеряемые вычисления.
 volatile long double sink = 0;
 volatile int inputSeed = 7;
 template<class A> double sample(std::size_t n) {
@@ -136,7 +136,7 @@ template<class A> double sample(std::size_t n) {
     A a;
     for (std::size_t i = 0; i < n; ++i) {
         a.add(static_cast<long long>((i + inputSeed) % 17) - 8);
-        sink = a.getAverage(); // Identical online workload in both versions.
+        sink = a.getAverage(); // В обеих реализациях получаем среднее после каждого добавления.
     }
     auto end = Clock::now();
     sink = a.getSum();
@@ -153,7 +153,7 @@ void benchmark() {
     for (std::size_t n : {1000, 2000, 4000, 8000, 16000}) {
         std::vector<double> fast, slow;
         for (int r = 0; r < 7; ++r) {
-            // Alternate ordering to reduce systematic order bias.
+            // Чередуем порядок запуска, чтобы уменьшить влияние очерёдности измерений.
             if (r % 2) { slow.push_back(sample<ArrayAccumulator<long long>>(n));
                          fast.push_back(sample<Accumulator<long long>>(n)); }
             else { fast.push_back(sample<Accumulator<long long>>(n));
