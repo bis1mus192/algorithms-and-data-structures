@@ -71,7 +71,7 @@ template<class T, class Less> struct Engine {
     void exchange(std::size_t i,std::size_t j) {
         if(i!=j) { std::swap(a[i],a[j]); s.moves+=3; }
     }
-    // Median of first, middle and last; half-open interval [l,r).
+    // Опорный элемент — медиана первого, среднего и последнего; диапазон [l,r) полуоткрытый.
     void quick(std::size_t l,std::size_t r) {
         while(r-l>1) {
             auto m=l+(r-l)/2, last=r-1;
@@ -80,14 +80,14 @@ template<class T, class Less> struct Engine {
             if(lt(a[last],a[m])) exchange(last,m);
             T pivot=a[m]; ++s.moves;
             auto low=l, i=l, high=r;
-            // Three-way partition avoids degeneration on equal keys.
+            // Разбиение на три части предотвращает вырождение при равных ключах.
             // Области [l,low), [low,i), [high,r) содержат меньшие, равные и большие ключи.
             while(i<high) {
                 if(lt(a[i],pivot)) exchange(low++,i++);
                 else if(lt(pivot,a[i])) exchange(i,--high);
                 else ++i;
             }
-            // Recurse only into smaller part: O(log n) call stack.
+            // Рекурсивно обрабатываем только меньшую часть: глубина стека O(log n).
             if(low-l<r-high) { quick(l,low); l=high; }
             else { quick(high,r); r=low; }
         }
@@ -98,14 +98,14 @@ template<class T, class Less> struct Engine {
         auto m=l+(r-l)/2; merge(l,m,b); merge(m,r,b);
         auto i=l,j=m,k=l;
         while(i<m && j<r) {
-            // Choose left on equivalent keys: stable merge.
+            // При равных ключах выбираем левый элемент, сохраняя устойчивость слияния.
             b[k++]=lt(a[j],a[i]) ? a[j++] : a[i++]; ++s.moves;
         }
         while(i<m) { b[k++]=a[i++]; ++s.moves; }
         while(j<r) { b[k++]=a[j++]; ++s.moves; }
         for(k=l;k<r;++k) { a[k]=b[k]; ++s.moves; }
     }
-    // Просеиваем корень к большему ребёнку, восстанавливая max-heap.
+    // Просеиваем корень к большему ребёнку, восстанавливая максимальной кучи.
     void sift(std::size_t root,std::size_t n) {
         while(root<n/2) {
             auto child=2*root+1;
@@ -114,7 +114,7 @@ template<class T, class Less> struct Engine {
             exchange(root,child); root=child;
         }
     }
-    // Строим max-heap и последовательно переносим максимумы в конец массива.
+    // Строим максимальной кучи и последовательно переносим максимумы в конец массива.
     void heap() {
         for(auto i=a.size()/2;i>0;--i) sift(i-1,a.size());
         for(auto n=a.size();n>1;--n) { exchange(0,n-1); sift(0,n-1); }
@@ -141,7 +141,7 @@ Stats heapSort(std::vector<T>& a,Less less={}) {
 }
 // Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
-} // namespace lab7
+} // пространство имён lab7
 ```
 
 ### tests.cpp
@@ -168,7 +168,7 @@ template<class T> void check(const std::vector<T>& input) {
 }
 // Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests() {
-    // Exhaust all 1093 arrays of length 0..6 over {-1,0,1}.
+    // Перебираем все 1093 массива длины от 0 до 6 с элементами из {-1,0,1}.
     for(int n=0,power=1;n<=6;++n,power*=3)
         // Перебираем набор случаев и сверяем результат каждой проверки.
         for(int code=0;code<power;++code) {

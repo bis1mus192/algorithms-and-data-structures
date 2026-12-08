@@ -19,7 +19,7 @@ template<class T> void check(const std::vector<T>& input) {
 }
 // Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests() {
-    // Exhaust all 1093 arrays of length 0..6 over {-1,0,1}.
+    // Перебираем все 1093 массива длины от 0 до 6 с элементами из {-1,0,1}.
     for(int n=0,power=1;n<=6;++n,power*=3)
         // Перебираем набор случаев и сверяем результат каждой проверки.
         for(int code=0;code<power;++code) {
