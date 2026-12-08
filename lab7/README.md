@@ -49,22 +49,25 @@
 
 ## 4 Листинг программы
 
-Полный листинг трёх исходных файлов. algorithms.hpp содержит реализации, tests.cpp - проверки, main.cpp - демонстрацию и измерения.
+Полные тексты исходников и проверок.
 
-algorithms.hpp
+### algorithms.hpp
 
 ```cpp
 #pragma once
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <vector>
- 
+
 namespace lab7 {
 struct Stats { std::uint64_t comparisons=0, moves=0; };
 template<class T, class Less> struct Engine {
     std::vector<T>& a; Less less; Stats s;
+    // Сравниваем ключи и увеличиваем счётчик сравнений.
     bool lt(const T& x,const T& y) { ++s.comparisons; return less(x,y); }
+    // Обмениваем разные позиции; учитываем три перемещения на обмен.
     void exchange(std::size_t i,std::size_t j) {
         if(i!=j) { std::swap(a[i],a[j]); s.moves+=3; }
     }
@@ -78,6 +81,7 @@ template<class T, class Less> struct Engine {
             T pivot=a[m]; ++s.moves;
             auto low=l, i=l, high=r;
             // Three-way partition avoids degeneration on equal keys.
+            // Области [l,low), [low,i), [high,r) содержат меньшие, равные и большие ключи.
             while(i<high) {
                 if(lt(a[i],pivot)) exchange(low++,i++);
                 else if(lt(pivot,a[i])) exchange(i,--high);
@@ -88,16 +92,12 @@ template<class T, class Less> struct Engine {
             else { quick(high,r); r=low; }
         }
     }
+    // Сортируем половины рекурсивно и устойчиво сливаем их через вспомогательный массив.
     void merge(std::size_t l,std::size_t r,std::vector<T>& b) {
         if(r-l<2) return;
         auto m=l+(r-l)/2; merge(l,m,b); merge(m,r,b);
         auto i=l,j=m,k=l;
         while(i<m && j<r) {
-```
-
-algorithms.hpp продолжение
-
-```cpp
             // Choose left on equivalent keys: stable merge.
             b[k++]=lt(a[j],a[i]) ? a[j++] : a[i++]; ++s.moves;
         }
@@ -105,6 +105,7 @@ algorithms.hpp продолжение
         while(j<r) { b[k++]=a[j++]; ++s.moves; }
         for(k=l;k<r;++k) { a[k]=b[k]; ++s.moves; }
     }
+    // Просеиваем корень к большему ребёнку, восстанавливая max-heap.
     void sift(std::size_t root,std::size_t n) {
         while(root<n/2) {
             auto child=2*root+1;
@@ -113,16 +114,19 @@ algorithms.hpp продолжение
             exchange(root,child); root=child;
         }
     }
+    // Строим max-heap и последовательно переносим максимумы в конец массива.
     void heap() {
         for(auto i=a.size()/2;i>0;--i) sift(i-1,a.size());
         for(auto n=a.size();n>1;--n) { exchange(0,n-1); sift(0,n-1); }
     }
 };
 template<class T,class Less=std::less<T>>
+// Запускаем быструю сортировку всего массива и возвращаем статистику.
 Stats quickSort(std::vector<T>& a,Less less={}) {
     Engine<T,Less> e{a,less,{}}; e.quick(0,a.size()); return e.s;
 }
 template<class T,class Less=std::less<T>>
+// Выделяем общий буфер слияния и возвращаем статистику сортировки.
 Stats mergeSort(std::vector<T>& a,Less less={}) {
     Engine<T,Less> e{a,less,{}};
     if(a.size()>1) {
@@ -131,42 +135,52 @@ Stats mergeSort(std::vector<T>& a,Less less={}) {
     return e.s;
 }
 template<class T,class Less=std::less<T>>
+// Запускаем пирамидальную сортировку и возвращаем число сравнений и перемещений.
 Stats heapSort(std::vector<T>& a,Less less={}) {
     Engine<T,Less> e{a,less,{}}; e.heap(); return e.s;
 }
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
 } // namespace lab7
 ```
 
-tests.cpp
+### tests.cpp
 
 ```cpp
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "algorithms.hpp"
 #include <climits>
 #include <random>
 #include <stdexcept>
 #include <string>
 namespace lab7 {
+// Прерываем проверку с исключением, если условие нарушено.
 void require(bool ok) { if(!ok) throw std::logic_error("Test failed"); }
+// Проверяем ожидаемый результат; нарушение условия означает ошибку теста.
 template<class T> void check(const std::vector<T>& input) {
     auto expected=input; std::sort(expected.begin(),expected.end());
     auto a=input; quickSort(a); require(a==expected);
     a=input; mergeSort(a); require(a==expected);
     a=input; heapSort(a); require(a==expected);
+    // Выделяем общий буфер слияния и возвращаем статистику сортировки.
     a=input; mergeSort(a,std::greater<T>{});
     std::reverse(expected.begin(),expected.end()); require(a==expected);
 }
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests() {
     // Exhaust all 1093 arrays of length 0..6 over {-1,0,1}.
     for(int n=0,power=1;n<=6;++n,power*=3)
+        // Перебираем набор случаев и сверяем результат каждой проверки.
         for(int code=0;code<power;++code) {
             std::vector<int> a(n); int value=code;
+            // Перебираем набор случаев и сверяем результат каждой проверки.
             for(auto& x:a) { x=value%3-1; value/=3; } check(a);
         }
     check<int>({INT_MIN,0,INT_MAX,INT_MIN});
     check<std::string>({"pear","Apple","apple","","apple","z","aa"});
     check<double>({1.5,-2.0,0.0,1.5});
     std::mt19937 rng(807);
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for(int n:{100,1000,10000}) {
         std::vector<int> a(n); for(auto& x:a) x=int(rng()%1001)-500;
         check(a); std::sort(a.begin(),a.end()); check(a);
@@ -175,8 +189,11 @@ void runTests() {
     }
     struct Record { int key,id; };
     std::vector<Record> records;
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for(int i=0;i<1000;++i) records.push_back({int(rng()%7),i});
+    // Выделяем общий буфер слияния и возвращаем статистику сортировки.
     mergeSort(records,[](const auto& x,const auto& y){return x.key<y.key;});
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for(std::size_t i=1;i<records.size();++i)
         require(records[i-1].key<records[i].key ||
           (records[i-1].key==records[i].key && records[i-1].id<records[i].id));
@@ -184,9 +201,10 @@ void runTests() {
 }
 ```
 
-main.cpp
+### main.cpp
 
 ```cpp
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "algorithms.hpp"
 #include <chrono>
 #include <fstream>
@@ -196,10 +214,12 @@ main.cpp
 #include <string>
 using namespace lab7;
 using Clock=std::chrono::steady_clock;
+// Выводим элементы контейнера в порядке обхода.
 template<class T> void print(const std::vector<T>& a) {
     for(const auto& x:a) std::cout << '[' << x << "] ";
     std::cout << '\n';
 }
+// Сравниваем сортировки на одинаковых данных и берём медиану после прогрева.
 template<class T> void benchmark(std::vector<T> input,const std::string& type,
                                std::ofstream& csv) {
     using Sort=Stats(*)(std::vector<T>&,std::less<T>);
@@ -211,26 +231,27 @@ template<class T> void benchmark(std::vector<T> input,const std::string& type,
         for(int run=0;run<8;++run) {
             auto a=input; auto start=Clock::now();
             stats=sorts[k](a,{}); auto end=Clock::now();
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
             if(a!=expected) throw std::logic_error("Benchmark failed");
             if(run) times.push_back(
                 std::chrono::duration<double,std::micro>(end-start).count());
         }
         std::sort(times.begin(),times.end());
-        csv<<type<<','<<input.size()<<','<<names[k]<<','<<times[3]<<','
-           <<stats.comparisons<<','<<stats.moves<<'\n';
+        if(csv.is_open())
+            csv<<type<<','<<input.size()<<','<<names[k]<<','<<times[3]<<','
+               <<stats.comparisons<<','<<stats.moves<<'\n';
         std::cout<<std::left<<std::setw(15)<<type<<std::setw(7)<<input.size()
                  <<std::setw(7)<<names[k]<<std::setw(12)<<times[3]
                  <<std::setw(13)<<stats.comparisons<<stats.moves<<'\n';
     }
 }
+// Выполняем проверки, демонстрируем операции и выводим результаты работы.
 int main(int argc,char** argv) {
+    // Исключения из операций передаются соответствующему обработчику.
     try {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+        if(argc>2) throw std::invalid_argument("Usage: lab7 [csv_directory]");
         runTests(); std::cout<<"All checks: PASS\n";
-```
-
-main.cpp продолжение
-
-```cpp
         std::vector<int> numbers={64,34,25,12,22,11,90,5};
         std::cout<<"Input: "; print(numbers);
         auto a=numbers; quickSort(a); std::cout<<"Quick: "; print(a);
@@ -239,10 +260,13 @@ main.cpp продолжение
         std::vector<std::string> words={"pear","Apple","apple","", "banana","apple"};
         std::cout<<"Strings before: "; print(words);
         mergeSort(words); std::cout<<"Strings merged: "; print(words);
-        std::string dir=argc>1 ? argv[1] : ".";
-        std::ofstream csv(dir+"/benchmark.csv");
-        if(!csv) throw std::runtime_error("Cannot open benchmark.csv");
-        csv<<"dataset,n,algorithm,median_us,comparisons,moves\n";
+        std::ofstream csv;
+        if(argc>1) {
+            csv.open(std::string(argv[1])+"/benchmark.csv");
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+            if(!csv) throw std::runtime_error("Cannot open benchmark.csv");
+            csv<<"dataset,n,algorithm,median_us,comparisons,moves\n";
+        }
         std::cout<<"\nMedian of 7 runs after warmup, microseconds, seed 807\n"
                  <<"dataset        n      sort   median_us   comparisons moves\n";
         std::mt19937 rng(807);
@@ -265,7 +289,11 @@ main.cpp продолжение
             }
             benchmark(strings,"strings",csv);
         }
-        if(!csv) throw std::runtime_error("Cannot write benchmark.csv");
+        if(csv.is_open()) {
+            csv.flush();
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+            if(!csv) throw std::runtime_error("Cannot write benchmark.csv");
+        }
         return 0;
     } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
 }
@@ -305,9 +333,11 @@ main.cpp продолжение
 
 ![Результат работы 2](screenshots/benchmark.png)
 
-Рисунок 2 - Фрагмент фактического вывода замеров. Полные 90 строк сохранены в benchmark.csv и output.txt.
+Рисунок 2 - Фрагмент фактического вывода замеров. При запуске программа выводит все 90 строк измерений в консоль.
 
 ## 8 Сравнение производительности
+
+Таблица содержит результаты для n = 10000; время указано в микросекундах.
 
 | Данные | Алгоритм | Время мкс | Сравнения | Перемещения |
 | --- | --- | --- | --- | --- |
@@ -348,7 +378,7 @@ main.cpp продолжение
 
 ![Результат работы 3](screenshots/performance.png)
 
-Рисунок 3 - Графики по фактическим данным benchmark.csv. Различная стоимость работы с целыми и строками отражена отдельными шкалами.
+Рисунок 3 - Графики по фактическим результатам измерений. Различная стоимость работы с целыми и строками отражена отдельными шкалами.
 
 Для базового варианта 8 слияние проверено на почти упорядоченных входах всех пяти размеров. Для среднего варианта 8 выполнена устойчивая лексикографическая сортировка строк. Тесты и замеры используют одну и ту же реализацию mergeSort. На больших строках копирование буфера дороже, чем для целых чисел; время нельзя объяснять одним числом вызовов компаратора.
 
@@ -422,4 +452,4 @@ main.cpp продолжение
 
 https://github.com/bis1mus192/algorithms-and-data-structures/tree/main/lab7
 
-Сборка: g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab7. Запуск: ./lab7 .; в PowerShell: .\lab7.exe . Первый аргумент задаёт существующий каталог CSV. Фактический вывод находится в output.txt, все измерения - в benchmark.csv.
+Сборка: `g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab7`. Запуск: `./lab7` (PowerShell: `.\lab7.exe`). Демонстрация и измерения выводятся в консоль; без аргументов файлы не создаются. Для дополнительной выгрузки CSV передайте единственным аргументом существующий каталог вне папки сдачи. Ошибки открытия или записи выгрузки и неудачные проверки завершают программу с кодом 1.
