@@ -75,36 +75,44 @@
 
 ## 5 Листинг программы
 
-algorithms.hpp содержит четыре рекурсивных алгоритма и четыре сортировки; tests.cpp - проверки; main.cpp - демонстрацию и измерения. std::vector используется как хранилище. Библиотечные сортировки применены только для подготовки данных, эталонных проверок и вычисления медианы замеров.
+Полные тексты исходников и проверок.
 
-algorithms.hpp
+### algorithms.hpp
 
 ```cpp
 #pragma once
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <stdexcept>
 #include <vector>
- 
+
 namespace lab6 {
 using U64 = std::uint64_t;
+// Ограничиваем аргумент диапазоном, в котором факториал помещается в uint64_t.
 inline void factorialDomain(int n) {
+    // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
     if (n < 0 || n > 20) throw std::out_of_range("factorial: 0 <= n <= 20");
 }
+// Рекурсивно умножаем n на факториал n−1; при n ≤ 1 возвращаем единицу.
 inline U64 factorialStep(int n) {
     if (n <= 1) return 1; // Базовый случай: 0! = 1! = 1.
     return static_cast<U64>(n) * factorialStep(n - 1);
 }
+// Проверяем аргумент и запускаем рекурсивное вычисление факториала.
 inline U64 factorialRecursive(int n) {
     factorialDomain(n); return factorialStep(n);
 }
+// Вычисляем факториал последовательным умножением без рекурсивного стека.
 inline U64 factorialIterative(int n) {
     factorialDomain(n); U64 result = 1;
     for (int i = 2; i <= n; ++i) result *= static_cast<U64>(i);
     return result;
 }
+// Проверяем допустимые n и k и диапазон представимости биномиальных коэффициентов.
 inline void chooseDomain(int n, int k) {
+    // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
     if (n < 0 || n > 67 || k < 0 || k > n)
         throw std::out_of_range("choose: 0 <= k <= n <= 67");
 }
@@ -115,41 +123,44 @@ inline U64 chooseStep(int n, int k, std::vector<std::vector<U64>>& memo) {
     if (cell == 0) cell = chooseStep(n-1, k-1, memo) + chooseStep(n-1, k, memo);
     return cell;
 }
+// Используем симметрию C(n,k) и запускаем рекурсию с таблицей мемоизации.
 inline U64 chooseRecursive(int n, int k) {
     chooseDomain(n, k); k = std::min(k, n-k);
     std::vector<std::vector<U64>> memo(n+1, std::vector<U64>(k+1, 0));
+    // Используем формулу Паскаля, сохраняя вычисленные подзадачи в memo.
     return chooseStep(n, k, memo);
 }
+// Обновляем строку треугольника Паскаля справа налево, сохраняя предыдущие значения.
 inline U64 chooseIterative(int n, int k) {
     chooseDomain(n, k); k = std::min(k, n-k);
     std::vector<U64> row(k+1, 0); row[0] = 1;
     for (int i = 1; i <= n; ++i)
+        // Обход справа налево не перезаписывает данные предыдущей строки раньше времени.
         for (int j = std::min(i, k); j >= 1; --j) row[j] += row[j-1];
     return row[k];
 }
 // Неубывающие положительные слагаемые исключают перестановочные повторы.
 // Callback получает временное представление пути, для хранения нужна копия.
 template<class Emit>
+// Перебираем неубывающие слагаемые; после рекурсии отменяем последний выбор.
 void partitionStep(int rest, int minimum, std::vector<int>& path, Emit& emit) {
     if (rest == 0) { emit(path); return; }
-```
-
-algorithms.hpp продолжение
-
-```cpp
     for (int x = minimum; x <= rest; ++x) {
         path.push_back(x);
         partitionStep(rest-x, x, path, emit);
         path.pop_back(); // Возврат к состоянию до выбора x.
     }
 }
+// Проверяем n и запускаем генерацию разбиений с минимальным слагаемым 1.
 template<class Emit> void partitions(int n, Emit emit) {
+    // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
     if (n < 0 || n > 30) throw std::out_of_range("partitions: 0 <= n <= 30");
     std::vector<int> path; path.reserve(n);
     partitionStep(n, 1, path, emit);
 }
 // На каждом уровне элемент либо исключён, либо включён.
 template<class T, class Emit>
+// Разветвляем перебор на исключение и включение текущего элемента.
 void subsetStep(const std::vector<T>& input, std::size_t i,
                 std::vector<T>& path, Emit& emit) {
     if (i == input.size()) { emit(path); return; }
@@ -158,16 +169,19 @@ void subsetStep(const std::vector<T>& input, std::size_t i,
     subsetStep(input, i+1, path, emit);
     path.pop_back();
 }
+// Ограничиваем размер перебора и запускаем построение подмножеств.
 template<class T, class Emit> void subsets(const std::vector<T>& input, Emit emit) {
+    // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
     if (input.size() > 20) throw std::out_of_range("subsets: size <= 20");
     std::vector<T> path; path.reserve(input.size());
     subsetStep(input, 0, path, emit);
 }
- 
+
 // Счётчики учитывают только сравнения ключей и записи элементов.
 // Обмен учитывается как три перемещения, включая временную переменную.
 struct Stats { U64 comparisons = 0, moves = 0; };
 template<class T, class Less = std::less<T>>
+// Сравниваем соседей и переносим максимум к концу; проход без обменов завершает сортировку.
 Stats bubbleSort(std::vector<T>& a, Less less = {}) {
     Stats s;
     for (std::size_t end = a.size(); end > 1; --end) {
@@ -183,17 +197,13 @@ Stats bubbleSort(std::vector<T>& a, Less less = {}) {
     return s;
 }
 template<class T, class Less = std::less<T>>
+// Вставляем очередной ключ в отсортированный префикс, сдвигая большие элементы.
 Stats insertionSort(std::vector<T>& a, Less less = {}) {
     Stats s;
     for (std::size_t i = 1; i < a.size(); ++i) {
         T key = a[i]; ++s.moves;
         std::size_t j = i;
         while (j > 0) {
-```
-
-algorithms.hpp продолжение
-
-```cpp
             ++s.comparisons;
             if (!less(key, a[j-1])) break;
             a[j] = a[j-1]; ++s.moves; --j;
@@ -203,6 +213,7 @@ algorithms.hpp продолжение
     return s;
 }
 template<class T, class Less = std::less<T>>
+// Выбираем минимум оставшейся части и обмениваем его с текущей позицией.
 Stats selectionSort(std::vector<T>& a, Less less = {}) {
     Stats s;
     for (std::size_t i = 0; i < a.size(); ++i) {
@@ -216,6 +227,7 @@ Stats selectionSort(std::vector<T>& a, Less less = {}) {
     return s;
 }
 template<class T, class Less = std::less<T>>
+// Переносим первый минимум сдвигами, сохраняя порядок равных ключей.
 Stats stableSelectionSort(std::vector<T>& a, Less less = {}) {
     Stats s;
     for (std::size_t i = 0; i < a.size(); ++i) {
@@ -244,39 +256,54 @@ struct Record {
 struct ByKey {
     bool operator()(const Record& a, const Record& b) const { return a.key < b.key; }
 };
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
 } // namespace lab6
 ```
 
-tests.cpp
+### tests.cpp
 
 ```cpp
+// Встроенные проверки assert должны выполняться и в оптимизированной сборке.
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include <cassert>
 #include <numeric>
 #include <set>
 #include "algorithms.hpp"
- 
+
 namespace lab6 {
+// Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
 template<class F> void rejects(F f) {
     bool caught = false;
+    // Исключения из операций передаются соответствующему обработчику.
     try { f(); } catch (const std::out_of_range&) { caught = true; }
     assert(caught);
 }
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests() {
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int n = 0; n <= 20; ++n)
         assert(factorialRecursive(n) == factorialIterative(n));
     assert(factorialRecursive(0) == 1);
     assert(factorialRecursive(20) == UINT64_C(2432902008176640000));
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { factorialRecursive(-1); });
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { factorialIterative(21); });
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { factorialRecursive(21); });
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { chooseRecursive(68, 1); });
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { chooseRecursive(5, 6); });
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { chooseIterative(5, -1); });
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int n = 0; n <= 67; ++n) {
+        // Перебираем набор случаев и сверяем результат каждой проверки.
         for (int k = 0; k <= n; ++k) {
             U64 c = chooseRecursive(n, k);
             assert(c == chooseIterative(n, k));
@@ -287,8 +314,10 @@ void runTests() {
     }
     assert(chooseRecursive(67, 33) == UINT64_C(14226520737620288370));
     const int known[] = {1,1,2,3,5,7,11,15,22,30,42};
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int n = 0; n <= 10; ++n) {
         std::set<std::vector<int>> seen; int count = 0;
+        // Проверяем n и запускаем генерацию разбиений с минимальным слагаемым 1.
         partitions(n, [&](const auto& path) {
             ++count;
             assert(std::accumulate(path.begin(), path.end(), 0) == n);
@@ -298,43 +327,52 @@ void runTests() {
         });
         assert(count == known[n]);
     }
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { partitions(-1, [](const auto&) {}); });
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { partitions(31, [](const auto&) {}); });
-```
-
-tests.cpp продолжение
-
-```cpp
     int partitionCount = 0;
+    // Проверяем n и запускаем генерацию разбиений с минимальным слагаемым 1.
     partitions(30, [&](const auto&) { ++partitionCount; });
     assert(partitionCount == 5604);
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int n = 0; n <= 10; ++n) {
         std::vector<int> input(n); std::iota(input.begin(), input.end(), 0);
         std::set<std::vector<int>> seen;
+        // Ограничиваем размер перебора и запускаем построение подмножеств.
         subsets(input, [&](const auto& path) {
             assert(std::is_sorted(path.begin(), path.end()));
             assert(seen.insert(path).second);
         });
         assert(seen.size() == (std::size_t{1} << n));
     }
+    // Проверяем, что недопустимый аргумент вызывает исключение out_of_range.
     rejects([] { subsets(std::vector<int>(21), [](const auto&) {}); });
     std::size_t subsetCount = 0;
+    // Ограничиваем размер перебора и запускаем построение подмножеств.
     subsets(std::vector<int>(20), [&](const auto&) { ++subsetCount; });
     assert(subsetCount == (std::size_t{1} << 20));
     // Исчерпывающая проверка всех 1093 массивов длины 0..6 над {-1,0,1}.
     // Метки исходных позиций позволяют одновременно проверить устойчивость.
     std::size_t tested = 0;
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int n = 0, variants = 1; n <= 6; ++n, variants *= 3) {
+        // Перебираем набор случаев и сверяем результат каждой проверки.
         for (int mask = 0; mask < variants; ++mask) {
             int value = mask; std::vector<Record> input;
+            // Перебираем набор случаев и сверяем результат каждой проверки.
             for (int i = 0; i < n; ++i) {
                 input.push_back({value%3-1, i}); value /= 3;
             }
             auto expected = input;
             std::stable_sort(expected.begin(), expected.end(), ByKey{});
+            // Сравниваем соседей и переносим максимум к концу; проход без обменов завершает сортировку.
             auto a = input; bubbleSort(a, ByKey{}); assert(a == expected);
+            // Вставляем очередной ключ в отсортированный префикс, сдвигая большие элементы.
             a = input; insertionSort(a, ByKey{}); assert(a == expected);
+            // Переносим первый минимум сдвигами, сохраняя порядок равных ключей.
             a = input; stableSelectionSort(a, ByKey{}); assert(a == expected);
+            // Выбираем минимум оставшейся части и обмениваем его с текущей позицией.
             a = input; selectionSort(a, ByKey{});
             assert(std::is_sorted(a.begin(), a.end(), ByKey{}));
             auto byId = [](const Record& x, const Record& y) { return x.id < y.id; };
@@ -344,6 +382,7 @@ tests.cpp продолжение
     }
     assert(tested == 1093);
     std::vector<Record> unstable = {{2,0},{2,1},{1,2}};
+    // Выбираем минимум оставшейся части и обмениваем его с текущей позицией.
     selectionSort(unstable, ByKey{});
     assert((unstable == std::vector<Record>{{1,2},{2,1},{2,0}}));
     std::vector<int> ordered(100); std::iota(ordered.begin(), ordered.end(), 0);
@@ -355,9 +394,10 @@ tests.cpp продолжение
 } // namespace lab6
 ```
 
-main.cpp
+### main.cpp
 
 ```cpp
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "algorithms.hpp"
 #include <chrono>
 #include <fstream>
@@ -365,10 +405,11 @@ main.cpp
 #include <iostream>
 #include <random>
 #include <string>
- 
+
 using namespace lab6;
 using Clock = std::chrono::steady_clock;
 volatile U64 sink = 0;
+// Выводим элементы контейнера в порядке обхода.
 template<class T> void print(const std::vector<T>& a, const char* sep = " ") {
     if (a.empty()) { std::cout << "{}"; return; }
     for (std::size_t i = 0; i < a.size(); ++i) {
@@ -376,6 +417,7 @@ template<class T> void print(const std::vector<T>& a, const char* sep = " ") {
         std::cout << a[i];
     }
 }
+// Печатаем ключи и исходные идентификаторы для наблюдения устойчивости.
 void printRecords(const std::vector<Record>& a) {
     for (const auto& x : a) std::cout << '(' << x.key << ',' << char('A'+x.id) << ") ";
     std::cout << '\n';
@@ -384,10 +426,15 @@ using Sort = Stats (*)(std::vector<int>&, std::less<int>);
 const Sort sorts[] = {bubbleSort<int>, insertionSort<int>, selectionSort<int>,
                       stableSelectionSort<int>};
 const char* names[] = {"bubble", "insertion", "selection", "stable_selection"};
+// Измеряем сортировки на нескольких типах входных массивов.
 void benchmarkSorts(const std::string& directory) {
-    std::ofstream csv(directory + "/benchmark.csv");
-    if (!csv) throw std::runtime_error("Cannot open benchmark.csv");
-    csv << "dataset,n,algorithm,median_us,comparisons,moves\n";
+    std::ofstream csv;
+    if (!directory.empty()) {
+        csv.open(directory + "/benchmark.csv");
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+        if (!csv) throw std::runtime_error("Cannot open benchmark.csv");
+        csv << "dataset,n,algorithm,median_us,comparisons,moves\n";
+    }
     std::cout << "\nSORT BENCHMARK: n=1500, seed=806, median of 7 runs\n";
     std::cout << "Copy and verification excluded; counters included.\n";
     std::cout << "dataset    algorithm          us      comparisons  moves\n";
@@ -407,6 +454,7 @@ void benchmarkSorts(const std::string& directory) {
                 auto a = input;
                 auto start = Clock::now(); stats = sorts[k](a, std::less<int>{});
                 auto stop = Clock::now();
+                // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
                 if (a != expected) throw std::logic_error("Sort benchmark failed");
                 sink ^= static_cast<U64>(a.front());
                 if (run) times.push_back(
@@ -416,17 +464,18 @@ void benchmarkSorts(const std::string& directory) {
             std::cout << std::left << std::setw(11) << type << std::setw(19) << names[k]
                       << std::right << std::setw(9) << median << std::setw(13)
                       << stats.comparisons << std::setw(10) << stats.moves << '\n';
-            csv << type << ",1500," << names[k] << ',' << median << ','
-                << stats.comparisons << ',' << stats.moves << '\n';
+            if (csv.is_open())
+                csv << type << ",1500," << names[k] << ',' << median << ','
+                    << stats.comparisons << ',' << stats.moves << '\n';
         }
     }
-    if (!csv) throw std::runtime_error("Cannot write benchmark.csv");
-```
-
-main.cpp продолжение
-
-```cpp
+    if (csv.is_open()) {
+        csv.flush();
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+        if (!csv) throw std::runtime_error("Cannot write benchmark.csv");
+    }
 }
+// Повторяем вычисление сериями и оцениваем медианное время одного вызова.
 template<class F> double perCallNs(F f, int repeats) {
     std::vector<double> samples;
     for (int run = 0; run < 8; ++run) {
@@ -438,25 +487,42 @@ template<class F> double perCallNs(F f, int repeats) {
     }
     std::sort(samples.begin(), samples.end()); return samples[3];
 }
+// Сравниваем время рекурсивных и итеративных вычислений.
 void benchmarkRecursion(const std::string& directory) {
-    std::ofstream csv(directory + "/recursion_benchmark.csv");
-    if (!csv) throw std::runtime_error("Cannot open recursion_benchmark.csv");
-    csv << "task,recursive_ns,iterative_ns\n";
+    std::ofstream csv;
+    if (!directory.empty()) {
+        csv.open(directory + "/recursion_benchmark.csv");
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+        if (!csv) throw std::runtime_error("Cannot open recursion_benchmark.csv");
+        csv << "task,recursive_ns,iterative_ns\n";
+    }
     volatile int n = 20, cn = 30, ck = 15;
+    // Повторяем вычисление сериями и оцениваем медианное время одного вызова.
     double fr = perCallNs([&] { return factorialRecursive(n); }, 100000);
+    // Повторяем вычисление сериями и оцениваем медианное время одного вызова.
     double fi = perCallNs([&] { return factorialIterative(n); }, 100000);
+    // Повторяем вычисление сериями и оцениваем медианное время одного вызова.
     double cr = perCallNs([&] { return chooseRecursive(cn, ck); }, 1000);
+    // Повторяем вычисление сериями и оцениваем медианное время одного вызова.
     double ci = perCallNs([&] { return chooseIterative(cn, ck); }, 1000);
     std::cout << "\nRECURSION VS ITERATION (median ns/call, 7 batches)\n";
     std::cout << "factorial(20): recursive=" << fr << ", iterative=" << fi << '\n';
     std::cout << "C(30,15): memo recursive=" << cr << ", iterative=" << ci << '\n';
-    csv << "factorial(20)," << fr << ',' << fi << '\n';
-    csv << "choose(30;15)," << cr << ',' << ci << '\n';
-    if (!csv) throw std::runtime_error("Cannot write recursion_benchmark.csv");
+    if (csv.is_open()) {
+        csv << "factorial(20)," << fr << ',' << fi << '\n';
+        csv << "choose(30;15)," << cr << ',' << ci << '\n';
+        csv.flush();
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+        if (!csv) throw std::runtime_error("Cannot write recursion_benchmark.csv");
+    }
 }
+// Выполняем проверки, демонстрируем операции и выводим результаты работы.
 int main(int argc, char** argv) {
+    // Исключения из операций передаются соответствующему обработчику.
     try {
-        const std::string dir = argc > 1 ? argv[1] : ".";
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+        if (argc > 2) throw std::invalid_argument("Usage: lab6 [csv_directory]");
+        const std::string dir = argc > 1 ? argv[1] : "";
         runTests();
         std::cout << "Lab 6 / Variant 8\n";
         std::cout << "0! = " << factorialRecursive(0) << "; 5! = " << factorialRecursive(5)
@@ -465,17 +531,20 @@ int main(int argc, char** argv) {
                   << "; C(67,33) = " << chooseRecursive(67,33) << '\n';
         std::size_t count = 0;
         std::cout << "Partitions of 5 (positive, nondecreasing):\n";
+        // Проверяем n и запускаем генерацию разбиений с минимальным слагаемым 1.
         partitions(5, [&](const auto& path) {
             print(path," + "); std::cout << '\n'; ++count;
         });
         std::cout << "Partition count: " << count << "\nSubsets of {1,2,3}:\n";
         count = 0;
+        // Ограничиваем размер перебора и запускаем построение подмножеств.
         subsets(std::vector<int>{1,2,3}, [&](const auto& path) {
             print(path); std::cout << '\n'; ++count;
         });
         std::cout << "Subset count: " << count << '\n';
         std::vector<Record> original = {{2,0},{2,1},{1,2}};
         auto ordinary = original, stable = original;
+        // Выбираем минимум оставшейся части и обмениваем его с текущей позицией.
         selectionSort(ordinary, ByKey{}); stableSelectionSort(stable, ByKey{});
         std::cout << "Original:         "; printRecords(original);
         std::cout << "Selection:        "; printRecords(ordinary);
@@ -664,4 +733,4 @@ Assert активны независимо от NDEBUG. При ошибке пр
 
 https://github.com/bis1mus192/algorithms-and-data-structures/tree/main/lab6
 
-Сборка: g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab6. Запуск: ./lab6 . (в PowerShell: .\lab6.exe .). Первый аргумент задаёт существующую папку для CSV. Полный вывод сохранён в output.txt; исходные измерения - в benchmark.csv и recursion_benchmark.csv.
+Сборка: `g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab6`. Запуск: `./lab6` (PowerShell: `.\lab6.exe`). Демонстрация и измерения выводятся в консоль; без аргументов файлы не создаются. Для дополнительной выгрузки CSV передайте единственным аргументом существующий каталог вне папки сдачи. Ошибки открытия или записи выгрузки и неудачные проверки завершают программу с кодом 1.
