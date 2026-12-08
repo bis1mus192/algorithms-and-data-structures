@@ -1,3 +1,4 @@
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "algorithms.hpp"
 #include <algorithm>
 #include <chrono>
@@ -10,6 +11,7 @@
 using namespace lab8;
 volatile std::uint64_t checksumSink = 0;
 template<class Lookup>
+// Измеряем серии запросов, исключая прогрев из итоговой медианы.
 double measure(const std::vector<int>& queries, Lookup lookup) {
     std::vector<double> times;
     for (int repeat = 0; repeat < 8; ++repeat) {
@@ -24,8 +26,12 @@ double measure(const std::vector<int>& queries, Lookup lookup) {
     std::sort(times.begin(), times.end());
     return times[times.size() / 2];
 }
+// Выполняем проверки, демонстрируем операции и выводим результаты работы.
 int main(int argc, char** argv) {
+    // Исключения из операций передаются соответствующему обработчику.
     try {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+        if (argc > 2) throw std::invalid_argument("Usage: lab8 [csv_directory]");
         runTests();
         std::cout << "Lab 8 | Variant 8 | All tests passed\n";
         std::vector<Person> people{{"Anna", 18}, {"Boris", 21},
@@ -40,6 +46,7 @@ int main(int argc, char** argv) {
         }
         HashTable demo(5);
         for (int key : {10, 20, -5})
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
             if (!demo.insert(key, std::to_string(key)))
                 throw std::runtime_error("demo insertion failed");
         demo.insert(20, "twenty");
@@ -47,11 +54,13 @@ int main(int argc, char** argv) {
         demo.remove(20);
         std::cout << "Key 20 after removal: "
                   << (demo.find(20) ? "found" : "not found") << '\n';
-        const auto dir = argc > 1 ? std::filesystem::path(argv[1])
-                                  : std::filesystem::path(".");
-        std::ofstream csv(dir / "benchmark.csv");
-        if (!csv) throw std::runtime_error("cannot open benchmark.csv");
-        csv << "n,queries,scenario,algorithm,median_us,load_factor\n";
+        std::ofstream csv;
+        if (argc > 1) {
+            csv.open(std::filesystem::path(argv[1]) / "benchmark.csv");
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+            if (!csv) throw std::runtime_error("cannot open benchmark.csv");
+            csv << "n,queries,scenario,algorithm,median_us,load_factor\n";
+        }
         std::mt19937 rng(808);
         std::cout << "10000 queries; median of 7 runs; time in us\n";
         std::cout << "N scenario iterative recursive hash load\n";
@@ -61,6 +70,7 @@ int main(int argc, char** argv) {
             for (int i = 0; i < n; ++i) {
                 // Synthetic age keys isolate search cost at the required N.
                 a.push_back({"Person" + std::to_string(i), i * 2});
+                // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
                 if (!hash.insert(i * 2, a.back().name))
                     throw std::runtime_error("benchmark insertion failed");
             }
@@ -96,18 +106,23 @@ int main(int argc, char** argv) {
                 const double th = measure(queries, lookup);
                 const std::string names[]{"iterative", "recursive", "hash"};
                 const double values[]{ti, tr, th};
-                for (int j = 0; j < 3; ++j)
-                    csv << n << ",10000," << scenario << ',' << names[j]
-                        << ',' << std::fixed << std::setprecision(3)
-                        << values[j] << ',' << hash.loadFactor() << '\n';
+                if (csv.is_open())
+                    for (int j = 0; j < 3; ++j)
+                        csv << n << ",10000," << scenario << ',' << names[j]
+                            << ',' << std::fixed << std::setprecision(3)
+                            << values[j] << ',' << hash.loadFactor() << '\n';
                 std::cout << n << ' ' << scenario << ' ' << std::fixed
                           << std::setprecision(3) << ti << ' ' << tr << ' '
                           << th << ' ' << hash.loadFactor() << '\n';
             }
         }
-        csv.flush();
-        if (!csv) throw std::runtime_error("CSV write failed");
-        std::cout << "benchmark.csv saved. Checksum: " << checksumSink << '\n';
+        if (csv.is_open()) {
+            csv.flush();
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+            if (!csv) throw std::runtime_error("CSV write failed");
+            std::cout << "benchmark.csv saved. ";
+        }
+        std::cout << "Checksum: " << checksumSink << '\n';
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << '\n'; return 1;
     }

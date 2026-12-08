@@ -49,12 +49,13 @@
 
 ## 4 Листинг программы
 
-Полный исходный код трёх файлов. algorithms.hpp содержит алгоритмы и структуру данных, tests.cpp - проверки, main.cpp - демонстрацию и измерения. Стандартные контейнеры управляют памятью автоматически.
+Полные тексты исходников и проверок.
 
-algorithms.hpp
+### algorithms.hpp
 
 ```cpp
 #pragma once
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
@@ -70,21 +71,28 @@ inline Index binarySearch(const std::vector<Person>& a, int age) {
     std::size_t left = 0, right = a.size();
     while (left < right) {
         const auto mid = left + (right - left) / 2;
+        // Совпадение в середине завершает поиск.
         if (a[mid].age == age) return static_cast<Index>(mid);
         if (a[mid].age < age) left = mid + 1;
         else right = mid;
     }
     return -1;
 }
+// Проверяем середину диапазона и рекурсивно выбираем подходящую половину.
 inline Index recursiveRange(const std::vector<Person>& a, int age,
                             std::size_t left, std::size_t right) {
+    // Пустой диапазон означает, что искомый возраст отсутствует.
     if (left == right) return -1;
     const auto mid = left + (right - left) / 2;
+    // Совпадение в середине завершает поиск.
     if (a[mid].age == age) return static_cast<Index>(mid);
     return a[mid].age < age ? recursiveRange(a, age, mid + 1, right)
+                           // Проверяем середину диапазона и рекурсивно выбираем подходящую половину.
                            : recursiveRange(a, age, left, mid);
 }
+// Запускаем рекурсивный поиск по всему массиву.
 inline Index binarySearchRecursive(const std::vector<Person>& a, int age) {
+    // Проверяем середину диапазона и рекурсивно выбираем подходящую половину.
     return recursiveRange(a, age, 0, a.size());
 }
 
@@ -100,15 +108,14 @@ class HashTable {
     std::size_t count_ = 0;
 public:
     explicit HashTable(std::size_t capacity) : table_(capacity) {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (capacity == 0) throw std::invalid_argument("zero capacity");
     }
-```
-
-algorithms.hpp продолжение
-
-```cpp
+    // Возвращаем сохранённое число элементов без обхода контейнера.
     std::size_t size() const { return count_; }
+    // Возвращаем количество выделенных ячеек.
     std::size_t capacity() const { return table_.size(); }
+    // Вычисляем долю занятых ячеек относительно ёмкости таблицы.
     double loadFactor() const {
         return static_cast<double>(count_) / capacity();
     }
@@ -120,6 +127,7 @@ algorithms.hpp продолжение
         x ^= x >> 16;
         return static_cast<std::size_t>(x) % capacity();
     }
+    // Добавляем ключ или обновляем существующий; дубликат не увеличивает размер.
     bool insert(int key, const std::string& value) {
         const auto m = capacity();
         auto firstDeleted = m;
@@ -129,8 +137,10 @@ algorithms.hpp продолжение
             if (entry.state == State::Occupied && entry.key == key) {
                 entry.value = value; return true;
             }
+            // Запоминаем удалённую ячейку, продолжая искать возможный дубликат ключа.
             if (entry.state == State::Deleted && firstDeleted == m)
                 firstDeleted = pos;
+            // Никогда не занятая ячейка завершает цепочку пробирования.
             if (entry.state == State::Empty) {
                 const auto dest = firstDeleted == m ? pos : firstDeleted;
                 table_[dest] = {key, value, State::Occupied};
@@ -138,16 +148,19 @@ algorithms.hpp продолжение
             }
             pos = pos + 1 == m ? 0 : pos + 1;
         }
+        // После полного обхода повторно используем ранее удалённую ячейку.
         if (firstDeleted != m) {
             table_[firstDeleted] = {key, value, State::Occupied};
             ++count_; return true;
         }
         return false;
     }
+    // Ищем ключ; при отсутствии возвращаем пустой указатель.
     const std::string* find(int key) const {
         auto pos = bucket(key);
         for (std::size_t i = 0; i < capacity(); ++i) {
             const auto& entry = table_[pos];
+            // Никогда не занятая ячейка завершает цепочку пробирования.
             if (entry.state == State::Empty) return nullptr;
             if (entry.state == State::Occupied && entry.key == key)
                 return &entry.value;
@@ -155,15 +168,12 @@ algorithms.hpp продолжение
         }
         return nullptr;
     }
-```
-
-algorithms.hpp продолжение
-
-```cpp
+    // Удаляем найденный ключ и обновляем состояние контейнера.
     bool remove(int key) {
         auto pos = bucket(key);
         for (std::size_t i = 0; i < capacity(); ++i) {
             auto& entry = table_[pos];
+            // Никогда не занятая ячейка завершает цепочку пробирования.
             if (entry.state == State::Empty) return false;
             if (entry.state == State::Occupied && entry.key == key) {
                 entry.state = State::Deleted;
@@ -174,13 +184,15 @@ algorithms.hpp продолжение
         return false;
     }
 };
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
 } // namespace lab8
 ```
 
-tests.cpp
+### tests.cpp
 
 ```cpp
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "algorithms.hpp"
 #include <algorithm>
 #include <climits>
@@ -188,17 +200,25 @@ tests.cpp
 #include <random>
 
 namespace lab8 {
+// Прерываем проверку с исключением, если условие нарушено.
 static void require(bool ok) {
+    // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
     if (!ok) throw std::runtime_error("test failed");
 }
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests() {
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int n = 0; n <= 100; ++n) {
         std::vector<Person> a;
+        // Перебираем набор случаев и сверяем результат каждой проверки.
         for (int i = 0; i < n; ++i) a.push_back({"P", i / 3 - 10});
+        // Перебираем набор случаев и сверяем результат каждой проверки.
         for (int key = -12; key <= 30; ++key) {
             const bool exists = std::any_of(a.begin(), a.end(),
                 [key](const Person& p) { return p.age == key; });
+            // Перебираем набор случаев и сверяем результат каждой проверки.
             for (auto result : {binarySearch(a, key),
+                                // Запускаем рекурсивный поиск по всему массиву.
                                 binarySearchRecursive(a, key)}) {
                 require((result >= 0) == exists);
                 if (result >= 0) require(a.at(result).age == key);
@@ -209,13 +229,16 @@ void runTests() {
     require(binarySearch(extremes, INT_MIN) == 0);
     require(binarySearchRecursive(extremes, INT_MAX) == 1);
     bool rejected = false;
+    // Исключения из операций передаются соответствующему обработчику.
     try { HashTable invalid(0); }
     catch (const std::invalid_argument&) { rejected = true; }
     require(rejected);
     HashTable collision(5);
     std::vector<int> keys;
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int k = -1000; keys.size() < 6; ++k)
         if (collision.bucket(k) == 4) keys.push_back(k);
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int i = 0; i < 5; ++i) require(collision.insert(keys[i], "old"));
     require(!collision.insert(keys[5], "full"));
     require(!collision.find(keys[5]));
@@ -227,19 +250,16 @@ void runTests() {
     require(collision.insert(keys[4], "again"));
     require(collision.size() == 4); // Tombstone must not create a duplicate.
     require(collision.insert(keys[5], "reuse"));
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int i = 1; i < 6; ++i) require(collision.remove(keys[i]));
     require(collision.size() == 0 && !collision.find(keys[0]));
-```
-
-tests.cpp продолжение
-
-```cpp
     require(collision.insert(INT_MIN, "min"));
     require(collision.insert(INT_MAX, "max"));
     require(*collision.find(INT_MIN) == "min");
     HashTable table(17);
     std::map<int, std::string> reference;
     std::mt19937 rng(808);
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int step = 0; step < 20000; ++step) {
         const int key = static_cast<int>(rng() % 51) - 25;
         const int op = static_cast<int>(rng() % 3);
@@ -252,6 +272,7 @@ tests.cpp продолжение
             require(table.remove(key) == (reference.erase(key) != 0));
         }
         require(table.size() == reference.size());
+        // Перебираем набор случаев и сверяем результат каждой проверки.
         for (int k = -25; k <= 25; ++k) {
             const auto* value = table.find(k);
             auto it = reference.find(k);
@@ -263,9 +284,10 @@ tests.cpp продолжение
 } // namespace lab8
 ```
 
-main.cpp
+### main.cpp
 
 ```cpp
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "algorithms.hpp"
 #include <algorithm>
 #include <chrono>
@@ -278,6 +300,7 @@ main.cpp
 using namespace lab8;
 volatile std::uint64_t checksumSink = 0;
 template<class Lookup>
+// Измеряем серии запросов, исключая прогрев из итоговой медианы.
 double measure(const std::vector<int>& queries, Lookup lookup) {
     std::vector<double> times;
     for (int repeat = 0; repeat < 8; ++repeat) {
@@ -292,8 +315,12 @@ double measure(const std::vector<int>& queries, Lookup lookup) {
     std::sort(times.begin(), times.end());
     return times[times.size() / 2];
 }
+// Выполняем проверки, демонстрируем операции и выводим результаты работы.
 int main(int argc, char** argv) {
+    // Исключения из операций передаются соответствующему обработчику.
     try {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+        if (argc > 2) throw std::invalid_argument("Usage: lab8 [csv_directory]");
         runTests();
         std::cout << "Lab 8 | Variant 8 | All tests passed\n";
         std::vector<Person> people{{"Anna", 18}, {"Boris", 21},
@@ -308,23 +335,21 @@ int main(int argc, char** argv) {
         }
         HashTable demo(5);
         for (int key : {10, 20, -5})
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
             if (!demo.insert(key, std::to_string(key)))
                 throw std::runtime_error("demo insertion failed");
         demo.insert(20, "twenty");
         std::cout << "Key 20 after update: " << *demo.find(20) << '\n';
         demo.remove(20);
         std::cout << "Key 20 after removal: "
-```
-
-main.cpp продолжение
-
-```cpp
                   << (demo.find(20) ? "found" : "not found") << '\n';
-        const auto dir = argc > 1 ? std::filesystem::path(argv[1])
-                                  : std::filesystem::path(".");
-        std::ofstream csv(dir / "benchmark.csv");
-        if (!csv) throw std::runtime_error("cannot open benchmark.csv");
-        csv << "n,queries,scenario,algorithm,median_us,load_factor\n";
+        std::ofstream csv;
+        if (argc > 1) {
+            csv.open(std::filesystem::path(argv[1]) / "benchmark.csv");
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+            if (!csv) throw std::runtime_error("cannot open benchmark.csv");
+            csv << "n,queries,scenario,algorithm,median_us,load_factor\n";
+        }
         std::mt19937 rng(808);
         std::cout << "10000 queries; median of 7 runs; time in us\n";
         std::cout << "N scenario iterative recursive hash load\n";
@@ -334,6 +359,7 @@ main.cpp продолжение
             for (int i = 0; i < n; ++i) {
                 // Synthetic age keys isolate search cost at the required N.
                 a.push_back({"Person" + std::to_string(i), i * 2});
+                // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
                 if (!hash.insert(i * 2, a.back().name))
                     throw std::runtime_error("benchmark insertion failed");
             }
@@ -367,25 +393,25 @@ main.cpp продолжение
                 const double ti = measure(queries, iter);
                 const double tr = measure(queries, recur);
                 const double th = measure(queries, lookup);
-```
-
-main.cpp продолжение
-
-```cpp
                 const std::string names[]{"iterative", "recursive", "hash"};
                 const double values[]{ti, tr, th};
-                for (int j = 0; j < 3; ++j)
-                    csv << n << ",10000," << scenario << ',' << names[j]
-                        << ',' << std::fixed << std::setprecision(3)
-                        << values[j] << ',' << hash.loadFactor() << '\n';
+                if (csv.is_open())
+                    for (int j = 0; j < 3; ++j)
+                        csv << n << ",10000," << scenario << ',' << names[j]
+                            << ',' << std::fixed << std::setprecision(3)
+                            << values[j] << ',' << hash.loadFactor() << '\n';
                 std::cout << n << ' ' << scenario << ' ' << std::fixed
                           << std::setprecision(3) << ti << ' ' << tr << ' '
                           << th << ' ' << hash.loadFactor() << '\n';
             }
         }
-        csv.flush();
-        if (!csv) throw std::runtime_error("CSV write failed");
-        std::cout << "benchmark.csv saved. Checksum: " << checksumSink << '\n';
+        if (csv.is_open()) {
+            csv.flush();
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+            if (!csv) throw std::runtime_error("CSV write failed");
+            std::cout << "benchmark.csv saved. ";
+        }
+        std::cout << "Checksum: " << checksumSink << '\n';
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << '\n'; return 1;
     }
@@ -519,4 +545,4 @@ Windows x64, Zig 0.13.0 c++ (Clang), C++17, -O2 -Wall -Wextra -Werror -pedantic.
 
 https://github.com/bis1mus192/algorithms-and-data-structures/tree/main/lab8
 
-Сборка: g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab8. Запуск: ./lab8 .; PowerShell: .\lab8.exe . Аргумент задаёт существующий каталог для benchmark.csv. Ошибки открытия или записи CSV и неудачные проверки завершают программу с кодом 1.
+Сборка: `g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab8`. Запуск: `./lab8` (PowerShell: `.\lab8.exe`). Демонстрация и измерения выводятся в консоль; без аргументов файлы не создаются. Для дополнительной выгрузки CSV передайте единственным аргументом существующий каталог вне папки сдачи. Ошибки открытия или записи выгрузки и неудачные проверки завершают программу с кодом 1.
