@@ -68,7 +68,7 @@ int main(int argc, char** argv) {
             std::vector<Person> a;
             HashTable hash(static_cast<std::size_t>(n) * 2 + 1);
             for (int i = 0; i < n; ++i) {
-                // Synthetic age keys isolate search cost at the required N.
+                // Искусственные значения возраста позволяют измерить стоимость поиска при заданном N.
                 a.push_back({"Person" + std::to_string(i), i * 2});
                 // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
                 if (!hash.insert(i * 2, a.back().name))
@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
                         ++key;
                     queries.push_back(key);
                 }
-                // Validate every query outside the timed section.
+                // Проверяем каждый запрос вне измеряемого участка.
                 for (int key : queries) {
                     const bool expected = key % 2 == 0;
                     if ((binarySearch(a, key) >= 0) != expected ||

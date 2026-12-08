@@ -54,7 +54,7 @@ void runTests() {
     require(collision.remove(keys[0]));
     require(*collision.find(keys[4]) == "updated");
     require(collision.insert(keys[4], "again"));
-    require(collision.size() == 4); // Tombstone must not create a duplicate.
+    require(collision.size() == 4); // Метка удалённой ячейки не должна приводить к созданию дубликата.
     require(collision.insert(keys[5], "reuse"));
     // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int i = 1; i < 6; ++i) require(collision.remove(keys[i]));
@@ -87,4 +87,4 @@ void runTests() {
         }
     }
 }
-} // namespace lab8
+} // пространство имён lab8

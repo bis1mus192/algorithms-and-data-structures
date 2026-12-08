@@ -10,7 +10,7 @@ namespace lab8 {
 struct Person { std::string name; int age; };
 using Index = std::ptrdiff_t;
 
-// Input must be sorted by age. Return any match, or -1.
+// Входной массив должен быть отсортирован по возрасту. Возвращаем индекс любого совпадения или −1.
 inline Index binarySearch(const std::vector<Person>& a, int age) {
     std::size_t left = 0, right = a.size();
     while (left < right) {
@@ -40,7 +40,7 @@ inline Index binarySearchRecursive(const std::vector<Person>& a, int age) {
     return recursiveRange(a, age, 0, a.size());
 }
 
-// Fixed capacity: insertion reports a full table instead of looping forever.
+// Ёмкость фиксирована: при заполнении таблицы вставка сообщает об отказе и завершает поиск.
 class HashTable {
     enum class State { Empty, Occupied, Deleted };
     struct Entry {
@@ -63,7 +63,7 @@ public:
     double loadFactor() const {
         return static_cast<double>(count_) / capacity();
     }
-    // Unsigned arithmetic handles negative keys, including INT_MIN.
+    // Беззнаковая арифметика позволяет обрабатывать отрицательные ключи, включая INT_MIN.
     std::size_t bucket(int key) const {
         std::uint32_t x = static_cast<std::uint32_t>(key);
         x ^= x >> 16; x *= 0x7feb352dU;
@@ -130,4 +130,4 @@ public:
 };
 // Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
-} // namespace lab8
+} // пространство имён lab8

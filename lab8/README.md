@@ -66,7 +66,7 @@ namespace lab8 {
 struct Person { std::string name; int age; };
 using Index = std::ptrdiff_t;
 
-// Input must be sorted by age. Return any match, or -1.
+// Входной массив должен быть отсортирован по возрасту. Возвращаем индекс любого совпадения или −1.
 inline Index binarySearch(const std::vector<Person>& a, int age) {
     std::size_t left = 0, right = a.size();
     while (left < right) {
@@ -96,7 +96,7 @@ inline Index binarySearchRecursive(const std::vector<Person>& a, int age) {
     return recursiveRange(a, age, 0, a.size());
 }
 
-// Fixed capacity: insertion reports a full table instead of looping forever.
+// Ёмкость фиксирована: при заполнении таблицы вставка сообщает об отказе и завершает поиск.
 class HashTable {
     enum class State { Empty, Occupied, Deleted };
     struct Entry {
@@ -119,7 +119,7 @@ public:
     double loadFactor() const {
         return static_cast<double>(count_) / capacity();
     }
-    // Unsigned arithmetic handles negative keys, including INT_MIN.
+    // Беззнаковая арифметика позволяет обрабатывать отрицательные ключи, включая INT_MIN.
     std::size_t bucket(int key) const {
         std::uint32_t x = static_cast<std::uint32_t>(key);
         x ^= x >> 16; x *= 0x7feb352dU;
@@ -186,7 +186,7 @@ public:
 };
 // Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
-} // namespace lab8
+} // пространство имён lab8
 ```
 
 ### tests.cpp
@@ -248,7 +248,7 @@ void runTests() {
     require(collision.remove(keys[0]));
     require(*collision.find(keys[4]) == "updated");
     require(collision.insert(keys[4], "again"));
-    require(collision.size() == 4); // Tombstone must not create a duplicate.
+    require(collision.size() == 4); // Метка удалённой ячейки не должна приводить к созданию дубликата.
     require(collision.insert(keys[5], "reuse"));
     // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int i = 1; i < 6; ++i) require(collision.remove(keys[i]));
@@ -281,7 +281,7 @@ void runTests() {
         }
     }
 }
-} // namespace lab8
+} // пространство имён lab8
 ```
 
 ### main.cpp
@@ -357,7 +357,7 @@ int main(int argc, char** argv) {
             std::vector<Person> a;
             HashTable hash(static_cast<std::size_t>(n) * 2 + 1);
             for (int i = 0; i < n; ++i) {
-                // Synthetic age keys isolate search cost at the required N.
+                // Искусственные значения возраста позволяют измерить стоимость поиска при заданном N.
                 a.push_back({"Person" + std::to_string(i), i * 2});
                 // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
                 if (!hash.insert(i * 2, a.back().name))
@@ -371,7 +371,7 @@ int main(int argc, char** argv) {
                         ++key;
                     queries.push_back(key);
                 }
-                // Validate every query outside the timed section.
+                // Проверяем каждый запрос вне измеряемого участка.
                 for (int key : queries) {
                     const bool expected = key % 2 == 0;
                     if ((binarySearch(a, key) >= 0) != expected ||
