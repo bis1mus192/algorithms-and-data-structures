@@ -52,16 +52,18 @@
 ## 4 Листинг программы
 
 ```cpp
+// Встроенные проверки assert должны выполняться и в оптимизированной сборке.
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include <cassert>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
- 
+
 // Узлами владеет только список. Копирование запрещено во избежание
 // поверхностного копирования указателей и двойного delete.
 template<class T> class SinglyLinkedList {
@@ -77,16 +79,19 @@ public:
     SinglyLinkedList(const SinglyLinkedList&)=delete;
     SinglyLinkedList& operator=(const SinglyLinkedList&)=delete;
     ~SinglyLinkedList() { clear(); }
+    // Создаём узел перед первым элементом и обновляем начало списка.
     void push_front(const T& x) {
         Node* p=new Node(x); p->next=head; head=p;
         if (!tail) tail=p;
         ++count;
     }
+    // Добавляем элемент в конец, сохраняя связь с прежним последним элементом.
     void push_back(const T& x) {
         Node* p=new Node(x);
         if (tail) tail->next=p; else head=p;
         tail=p; ++count;
     }
+    // Ищем ключ; при отсутствии возвращаем пустой указатель.
     const T* find(const T& x) const {
         for (auto p=head; p; p=p->next)
             if (p->data==x) return &p->data;
@@ -101,9 +106,11 @@ public:
         if (p==tail) tail=prev;
         delete p; --count; return true;
     }
+    // Удаляем элементы, удовлетворяющие предикату, сохраняя связи оставшихся узлов.
     template<class Predicate> std::size_t remove_if(Predicate pred) {
         std::size_t removed=0; Node* prev=nullptr; Node* p=head;
         while (p) {
+            // Перед удалением сохраняем следующую позицию и перенастраиваем соседние связи.
             if (pred(p->data)) {
                 Node* next=p->next;
                 if (prev) prev->next=next; else head=next;
@@ -113,12 +120,17 @@ public:
         }
         return removed;
     }
+    // Освобождаем узлы и возвращаем контейнер в пустое состояние.
     void clear() noexcept {
+        // Сохраняем адрес следующего узла до удаления текущего.
         while (head) { Node* p=head; head=head->next; delete p; }
         tail=nullptr; count=0;
     }
+    // Возвращаем сохранённое число элементов без обхода контейнера.
     std::size_t size() const noexcept { return count; }
+    // Проверяем, что контейнер пуст.
     bool empty() const noexcept { return !head; }
+    // Выводим элементы контейнера в порядке обхода.
     void print(std::ostream& os=std::cout) const {
         os<<'[';
         for (auto p=head; p; p=p->next) {
@@ -127,7 +139,7 @@ public:
         os<<"]\n";
     }
 };
- 
+
 template<class T> class DoublyLinkedList {
 public:
     // Полученный узел принадлежит списку; клиент не меняет его связи.
@@ -144,21 +156,25 @@ public:
     DoublyLinkedList(const DoublyLinkedList&)=delete;
     DoublyLinkedList& operator=(const DoublyLinkedList&)=delete;
     ~DoublyLinkedList() { clear(); }
+    // Создаём узел перед первым элементом и обновляем начало списка.
     void push_front(const T& x) {
         Node* p=new Node(x); p->next=head;
         if (head) head->prev=p; else tail=p;
         head=p; ++count;
     }
+    // Добавляем элемент в конец, сохраняя связь с прежним последним элементом.
     void push_back(const T& x) {
         Node* p=new Node(x); p->prev=tail;
         if (tail) tail->next=p; else head=p;
         tail=p; ++count;
     }
+    // Ищем ключ; при отсутствии возвращаем пустой указатель.
     Node* find(const T& x) {
         for (auto p=head; p; p=p->next)
             if (p->data==x) return p;
         return nullptr;
     }
+    // Ищем ключ; при отсутствии возвращаем пустой указатель.
     const Node* find(const T& x) const {
         for (auto p=head; p; p=p->next)
             if (p->data==x) return p;
@@ -171,20 +187,26 @@ public:
         if (p->next) p->next->prev=q; else tail=q;
         p->next=q; ++count;
     }
+    // Исключаем узел из структуры и освобождаем принадлежащую ему память.
     void erase(Node* p) {
         if (!p) return;
         if (p->prev) p->prev->next=p->next; else head=p->next;
         if (p->next) p->next->prev=p->prev; else tail=p->prev;
         delete p; --count;
     }
+    // Извлекаем первый элемент; обращение к пустому контейнеру отклоняется.
     void pop_front() {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (!head) throw std::underflow_error("Empty list");
         erase(head);
     }
+    // Извлекаем последний элемент; обращение к пустому контейнеру отклоняется.
     void pop_back() {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (!tail) throw std::underflow_error("Empty list");
         erase(tail);
     }
+    // Удаляем найденный ключ и обновляем состояние контейнера.
     bool remove(const T& x) {
         auto p=find(x); if (!p) return false;
         erase(p); return true;
@@ -198,12 +220,17 @@ public:
         }
         return true;
     }
+    // Освобождаем узлы и возвращаем контейнер в пустое состояние.
     void clear() noexcept {
+        // Сохраняем адрес следующего узла до удаления текущего.
         while (head) { Node* p=head; head=head->next; delete p; }
         tail=nullptr; count=0;
     }
+    // Возвращаем сохранённое число элементов без обхода контейнера.
     std::size_t size() const noexcept { return count; }
+    // Проверяем, что контейнер пуст.
     bool empty() const noexcept { return !head; }
+    // Выводим элементы контейнера в порядке обхода.
     void print(std::ostream& os=std::cout) const {
         os<<'[';
         for (auto p=head; p; p=p->next) {
@@ -211,6 +238,7 @@ public:
         }
         os<<"]\n";
     }
+    // Обходим список от хвоста к голове по обратным связям.
     void printReverse(std::ostream& os=std::cout) const {
         os<<'[';
         for (auto p=tail; p; p=p->prev) {
@@ -219,15 +247,19 @@ public:
         os<<"]\n";
     }
 };
- 
+
+// Сохраняем печатное представление списка в строку для проверки результата.
 template<class L> std::string text(const L& list) {
     std::ostringstream os; list.print(os); return os.str();
 }
+// Проверяем получение исключения при обращении к пустой структуре.
 template<class F> void underflow(F f) {
     bool caught=false;
+    // Исключения из операций передаются соответствующему обработчику.
     try { f(); } catch(const std::underflow_error&) { caught=true; }
     assert(caught);
 }
+// Выполняем проверки, демонстрируем операции и выводим результаты работы.
 int main() {
     std::cout<<std::boolalpha;
     SinglyLinkedList<int> s;
@@ -242,9 +274,10 @@ int main() {
     s.push_back(2); s.push_back(4);
     assert(s.remove_if([](int x){return x%2==0;})==2 && s.empty());
     s.push_back(7); assert(text(s)=="[7]\n"); s.clear(); s.clear();
- 
+
     DoublyLinkedList<int> d;
     assert(d.empty() && d.isPalindrome());
+    // Проверяем получение исключения при обращении к пустой структуре.
     underflow([&]{d.pop_front();}); underflow([&]{d.pop_back();});
     for (int x:{1,2,3,2,1}) d.push_back(x);
     auto before=text(d);
@@ -278,7 +311,7 @@ int main() {
 
 ## 5 Результаты работы
 
-```cpp
+```text
 Singly original: [-2, 0, 1, 2, 2, 4, 5, 6]
 Remove even (6): [1, 5]
 Doubly original: [1, 2, 3, 2, 1]
