@@ -140,7 +140,7 @@ inline U64 chooseIterative(int n, int k) {
     return row[k];
 }
 // Неубывающие положительные слагаемые исключают перестановочные повторы.
-// Callback получает временное представление пути, для хранения нужна копия.
+// Функция обратного вызова получает временное представление пути, для хранения нужна копия.
 template<class Emit>
 // Перебираем неубывающие слагаемые; после рекурсии отменяем последний выбор.
 void partitionStep(int rest, int minimum, std::vector<int>& path, Emit& emit) {
@@ -258,7 +258,7 @@ struct ByKey {
 };
 // Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
-} // namespace lab6
+} // пространство имён lab6
 ```
 
 ### tests.cpp
@@ -391,7 +391,7 @@ void runTests() {
     assert(insertionSort(b).comparisons == 99);
     assert(stableSelectionSort(c).comparisons == 4950);
 }
-} // namespace lab6
+} // пространство имён lab6
 ```
 
 ### main.cpp

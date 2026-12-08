@@ -125,4 +125,4 @@ void runTests() {
     assert(insertionSort(b).comparisons == 99);
     assert(stableSelectionSort(c).comparisons == 4950);
 }
-} // namespace lab6
+} // пространство имён lab6
