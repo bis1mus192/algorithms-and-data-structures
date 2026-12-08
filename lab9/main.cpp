@@ -1,16 +1,21 @@
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "tree.hpp"
 #include <iostream>
-#include <limits>
 #include <random>
+#include <sstream>
 #include <stdexcept>
 
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
+// Печатаем подпись и последовательность ключей.
 static void printValues(const std::string& label, const std::vector<int>& v) {
     std::cout << label;
     for (int key : v) std::cout << key << ' ';
     std::cout << '\n';
 }
+// Выполняем проверки, демонстрируем операции и выводим результаты работы.
 int main() {
+    // Исключения из операций передаются соответствующему обработчику.
     try {
         runTests();
         std::cout << "All tests passed (10000 random operations).\n\n";
@@ -59,10 +64,16 @@ int main() {
         tree.print(std::cout);
         int key = 0;
         std::cout << "Enter integer key to remove: " << std::flush;
-        while (!(std::cin >> key)) {
-            if (std::cin.eof()) throw std::runtime_error("No integer key on input");
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::string inputLine;
+        while (true) {
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+            if (!std::getline(std::cin, inputLine))
+                throw std::runtime_error("No integer key on input");
+            std::istringstream input(inputLine);
+            if (input >> key) {
+                input >> std::ws;
+                if (input.eof()) break;
+            }
             std::cout << "Invalid integer. Try again: " << std::flush;
         }
         std::cout << "\nremove " << key << ": "

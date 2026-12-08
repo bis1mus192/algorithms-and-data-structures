@@ -49,12 +49,13 @@ BST накладывает глобальное ограничение: все �
 
 ## 4 Листинг программы
 
-Полный исходный код tree.hpp, tests.cpp и main.cpp. Проверки не зависят от assert и остаются активными при NDEBUG.
+Полные тексты исходников и проверок.
 
-tree.hpp
+### tree.hpp
 
 ```cpp
 #pragma once
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include <algorithm>
 #include <memory>
 #include <optional>
@@ -73,7 +74,9 @@ struct Node {
 class BinaryTree {
 protected:
     std::unique_ptr<Node> root_;
+    // Положение записи ключа относительно обхода потомков задаёт pre-, in- или post-order.
     static void walk(const Node* n, int order, std::vector<int>& out) {
+        // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) return;
         if (order == 0) out.push_back(n->key);
         walk(n->left.get(), order, out);
@@ -81,32 +84,35 @@ protected:
         walk(n->right.get(), order, out);
         if (order == 2) out.push_back(n->key);
     }
+    // Высота пустого поддерева равна нулю; иначе добавляем единицу к большей высоте потомков.
     static int heightOf(const Node* n) {
         return n ? 1 + std::max(heightOf(n->left.get()),
                                 heightOf(n->right.get())) : 0;
     }
+    // Дерево вырождено, если ни у одного узла нет двух потомков.
     static bool chain(const Node* n) {
+        // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) return true;
         if (n->left && n->right) return false;
+        // Дерево вырождено, если ни у одного узла нет двух потомков.
         return chain(n->left ? n->left.get() : n->right.get());
     }
     // Границы предков проверяются строго, без key +/- 1 и переполнения.
     static bool valid(const Node* n, std::optional<int> low,
                       std::optional<int> high) {
+        // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) return true;
         if ((low && n->key <= *low) || (high && n->key >= *high))
             return false;
+        // Проверяем строгие границы ключа, унаследованные от всех предков.
         return valid(n->left.get(), low, n->key) &&
                valid(n->right.get(), n->key, high);
     }
+    // Печатаем узел и рекурсивно рисуем потомков с увеличенным отступом.
     static void draw(const Node* n, std::ostream& out,
                      const std::string& indent, const std::string& label) {
+        // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) return;
-```
-
-tree.hpp продолжение
-
-```cpp
         out << indent << label << n->key << '\n';
         draw(n->left.get(), out, indent + "  ", "L: ");
         draw(n->right.get(), out, indent + "  ", "R: ");
@@ -117,14 +123,19 @@ public:
     BinaryTree(const BinaryTree&) = delete;
     BinaryTree& operator=(const BinaryTree&) = delete;
     virtual ~BinaryTree() = default; // unique_ptr освобождает всё поддерево.
+    // Возвращаем прямой обход: корень, левое поддерево, правое поддерево.
     std::vector<int> preOrder() const { return traversal(0); }
+    // Возвращаем симметричный обход: левое поддерево, корень, правое поддерево.
     std::vector<int> inOrder() const { return traversal(1); }
+    // Возвращаем обратный обход: левое поддерево, правое поддерево, корень.
     std::vector<int> postOrder() const { return traversal(2); }
+    // Собираем ключи выбранным способом рекурсивного обхода.
     std::vector<int> traversal(int order) const {
         std::vector<int> out;
         walk(root_.get(), order, out);
         return out;
     }
+    // Обходим дерево по уровням, храня ожидающие узлы в очереди.
     std::vector<int> levelOrder() const {
         std::vector<int> out;
         std::queue<const Node*> q;
@@ -137,29 +148,34 @@ public:
         }
         return out;
     }
+    // Возвращаем высоту дерева, измеренную числом узлов самого длинного пути.
     int height() const { return heightOf(root_.get()); }
+    // Проверяем, образует ли дерево цепочку.
     bool isDegenerate() const { return chain(root_.get()); }
+    // Проверяем порядок ключей всего дерева с учётом границ предков.
     bool isBST() const { return valid(root_.get(), {}, {}); }
+    // Выводим элементы контейнера в порядке обхода.
     void print(std::ostream& out) const {
         if (!root_) out << "(empty)\n";
+        // Печатаем узел и рекурсивно рисуем потомков с увеличенным отступом.
         else draw(root_.get(), out, "", "root: ");
     }
 };
 
 class BST : public BinaryTree {
+    // Спускаемся по сравнению ключей; свободная позиция становится новым узлом.
     static bool add(std::unique_ptr<Node>& n, int key) {
+        // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) { n = std::make_unique<Node>(key); return true; }
         if (key == n->key) return false; // Дубликат не создаёт узел.
+        // Спускаемся по сравнению ключей; свободная позиция становится новым узлом.
         return add(key < n->key ? n->left : n->right, key);
     }
+    // Исключаем узел из структуры и освобождаем принадлежащую ему память.
     static bool erase(std::unique_ptr<Node>& n, int key) {
+        // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) return false;
         if (key < n->key) return erase(n->left, key);
-```
-
-tree.hpp продолжение
-
-```cpp
         if (key > n->key) return erase(n->right, key);
         if (!n->left || !n->right) {
             // Сначала отделяем потомка, затем уничтожаем прежний узел.
@@ -167,6 +183,7 @@ tree.hpp продолжение
             n = std::move(child);
         } else {
             const Node* next = n->right.get();
+            // Преемник — минимальный ключ правого поддерева.
             while (next->left) next = next->left.get();
             n->key = next->key;
             erase(n->right, next->key);
@@ -174,28 +191,36 @@ tree.hpp продолжение
         return true;
     }
 public:
+    // Добавляем ключ или обновляем существующий; дубликат не увеличивает размер.
     bool insert(int key) { return add(root_, key); }
+    // Удаляем найденный ключ и обновляем состояние контейнера.
     bool remove(int key) { return erase(root_, key); }
+    // Спускаемся в левое или правое поддерево до совпадения ключа либо конца пути.
     bool search(int key) const {
         const Node* n = root_.get();
         while (n && n->key != key)
             n = key < n->key ? n->left.get() : n->right.get();
         return n != nullptr;
     }
+    // Идём к самому левому узлу; пустое дерево возвращает пустой optional.
     std::optional<int> minimum() const {
         const Node* n = root_.get();
+        // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) return {};
         while (n->left) n = n->left.get();
         return n->key;
     }
+    // Идём к самому правому узлу; пустое дерево возвращает пустой optional.
     std::optional<int> maximum() const {
         const Node* n = root_.get();
+        // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) return {};
         while (n->right) n = n->right.get();
         return n->key;
     }
 };
 
+// Создаём фиксированное дерево для демонстрации обходов и проверок.
 inline std::unique_ptr<Node> sampleTree() {
     auto n = std::make_unique<Node>(10);
     n->left = std::make_unique<Node>(5);
@@ -209,18 +234,22 @@ inline std::unique_ptr<Node> sampleTree() {
 }
 ```
 
-tests.cpp
+### tests.cpp
 
 ```cpp
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "tree.hpp"
 #include <climits>
 #include <random>
 #include <set>
 #include <stdexcept>
 
+// Проверяем ожидаемый результат; нарушение условия означает ошибку теста.
 static void check(bool ok) {
+    // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
     if (!ok) throw std::runtime_error("Test failed");
 }
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests() {
     BinaryTree empty;
     check(empty.preOrder().empty() && empty.inOrder().empty());
@@ -250,26 +279,26 @@ void runTests() {
     check(!t.insert(0));
     check(t.remove(INT_MIN) && t.remove(INT_MAX) && t.remove(0));
     check(t.height() == 0 && t.isBST());
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int key : {50,30,70,20,40,60,80,65}) check(t.insert(key));
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int key : {20,60,70,50,30,40,65,80}) {
         check(t.remove(key) && !t.search(key) && t.isBST());
     } // Лист, один потомок, два потомка, корень, последний узел.
     BST sorted;
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int i = 0; i < 100; ++i) sorted.insert(i);
     check(sorted.height() == 100 && sorted.isDegenerate());
     BST random;
     std::set<int> reference;
     std::mt19937 rng(909);
-```
-
-tests.cpp продолжение
-
-```cpp
+    // Перебираем набор случаев и сверяем результат каждой проверки.
     for (int i = 0; i < 10000; ++i) {
         const int key = static_cast<int>(rng() % 101) - 50;
         const unsigned op = rng() % 3;
         if (op == 0) check(random.insert(key) == reference.insert(key).second);
         else if (op == 1) check(random.remove(key) == (reference.erase(key) != 0));
+        // Проверяем ожидаемый результат; нарушение условия означает ошибку теста.
         else check(random.search(key) == (reference.count(key) != 0));
         check(random.isBST());
         check(random.inOrder() == std::vector<int>(reference.begin(), reference.end()));
@@ -281,22 +310,27 @@ tests.cpp продолжение
 }
 ```
 
-main.cpp
+### main.cpp
 
 ```cpp
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include "tree.hpp"
 #include <iostream>
-#include <limits>
 #include <random>
+#include <sstream>
 #include <stdexcept>
 
+// Проверяем алгоритмы на граничных, фиксированных и случайных входах.
 void runTests();
+// Печатаем подпись и последовательность ключей.
 static void printValues(const std::string& label, const std::vector<int>& v) {
     std::cout << label;
     for (int key : v) std::cout << key << ' ';
     std::cout << '\n';
 }
+// Выполняем проверки, демонстрируем операции и выводим результаты работы.
 int main() {
+    // Исключения из операций передаются соответствующему обработчику.
     try {
         runTests();
         std::cout << "All tests passed (10000 random operations).\n\n";
@@ -332,11 +366,6 @@ int main() {
         BST tree;
         std::mt19937 rng(908);
         std::vector<int> input;
-```
-
-main.cpp продолжение
-
-```cpp
         // 20 случайных чисел из 0..99; повторения не создают узлы.
         for (int i = 0; i < 20; ++i) {
             const int key = static_cast<int>(rng() % 100);
@@ -350,10 +379,16 @@ main.cpp продолжение
         tree.print(std::cout);
         int key = 0;
         std::cout << "Enter integer key to remove: " << std::flush;
-        while (!(std::cin >> key)) {
-            if (std::cin.eof()) throw std::runtime_error("No integer key on input");
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::string inputLine;
+        while (true) {
+            // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
+            if (!std::getline(std::cin, inputLine))
+                throw std::runtime_error("No integer key on input");
+            std::istringstream input(inputLine);
+            if (input >> key) {
+                input >> std::ws;
+                if (input.eof()) break;
+            }
             std::cout << "Invalid integer. Try again: " << std::flush;
         }
         std::cout << "\nremove " << key << ": "
@@ -366,6 +401,39 @@ main.cpp продолжение
         return 1;
     }
 }
+```
+
+### test_cli.py
+
+```python
+"""Проверка ввода ключа: python test_cli.py путь_к_lab9.exe."""
+import subprocess
+import sys
+
+# Путь к проверяемой программе передаётся первым аргументом.
+exe = sys.argv[1]
+# Случаи задают ввод, код завершения, ожидаемый текст и необходимость повторного запроса.
+cases = [
+    ('existing key', '6\n', 0, 'remove 6: removed', False),
+    ('absent key', '100\n', 0, 'remove 100: not found', False),
+    ('spaces', '  6  \n', 0, 'remove 6: removed', False),
+    ('text', 'word\n6\n', 0, 'remove 6: removed', True),
+    ('suffix', '42junk\n6\n', 0, 'remove 6: removed', True),
+    ('fraction', '42.5\n6\n', 0, 'remove 6: removed', True),
+    ('extra field', '42 6\n6\n', 0, 'remove 6: removed', True),
+    ('overflow', '999999999999999999999\n6\n', 0, 'remove 6: removed', True),
+    ('empty input', '', 1, 'No integer key on input', False),
+    ('invalid then EOF', 'word\n', 1, 'No integer key on input', True),
+]
+# Каждый случай запускается в отдельном процессе с ограничением времени.
+for name, data, code, fragment, retry in cases:
+    p = subprocess.run([exe], input=data, text=True, capture_output=True, timeout=15)
+    # Одновременно проверяем код выхода, результат удаления и обработку неверного ввода.
+    if (p.returncode != code or fragment not in p.stdout+p.stderr
+            or ('Invalid integer. Try again:' in p.stdout) != retry):
+        raise RuntimeError((name, p.returncode, p.stdout, p.stderr))
+    print('PASS:', name)
+print(f'CLI: {len(cases)}/{len(cases)} PASSED')
 ```
 
 ## 5 Результаты работы
@@ -393,6 +461,10 @@ main.cpp продолжение
 Форма зависит от порядка вставки. Ни повторы, ни симметричный обход не перестраивают дерево. В консоли корень выводится первым, потомки получают отступ и метки L или R. Такое представление сохраняет структуру даже при отсутствии одного потомка.
 
 ## 8 Удаление и проверки
+
+Ключ вводится отдельной строкой, содержащей одно целое число и необязательные пробелы. Дроби, переполнение, дополнительные поля и суффиксы вроде `42junk` отклоняются с повторным запросом. Конец ввода до получения корректного ключа завершает программу с кодом 1. В `test_cli.py` проверяются 10 сценариев ввода и повторного запроса.
+
+![Проверка ввода ключа](screenshots/input-tests.png)
 
 ![Результат работы 4](screenshots/deletion.png)
 
@@ -478,4 +550,4 @@ LCA - самый глубокий узел, являющийся предком 
 
 https://github.com/bis1mus192/algorithms-and-data-structures/tree/main/lab9
 
-Сборка: g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab9. Запуск: ./lab9; в PowerShell .\lab9.exe. Для воспроизведения сохранённого результата введите ключ, указанный на рисунке 4. Исходные файлы, результаты и изображения находятся в каталоге lab9.
+Сборка: g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab9. Запуск: ./lab9; в PowerShell .\lab9.exe. Для воспроизведения сохранённого результата введите ключ, указанный на рисунке 4. Исходные файлы, отчёт и изображения находятся в каталоге lab9. Консольные проверки: `python test_cli.py ./lab9` (PowerShell: `python test_cli.py .\lab9.exe`).
