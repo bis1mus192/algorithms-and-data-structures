@@ -74,7 +74,7 @@ struct Node {
 class BinaryTree {
 protected:
     std::unique_ptr<Node> root_;
-    // Положение записи ключа относительно обхода потомков задаёт pre-, in- или post-order.
+    // Положение записи ключа относительно обхода потомков задаёт прямой, симметричный или обратный обход.
     static void walk(const Node* n, int order, std::vector<int>& out) {
         // Пустое поддерево завершает текущую ветвь обхода.
         if (!n) return;
