@@ -78,7 +78,7 @@ Buffer выделяет все ячейки ёмкости сразу: T дол�
 #include <string>
 
 // Собственный расширяемый массив: STL-контейнеры не используются.
-// T должен быть default-constructible и копируемым.
+// T должен быть конструируемым по умолчанию и копируемым.
 template<class T> class Buffer {
     std::unique_ptr<T[]> data;
     std::size_t cap=0;
@@ -236,7 +236,7 @@ public:
 template<class T> class PriorityQueue {
     Buffer<T> heap;
     std::size_t count=0;
-    // Min-heap: значение родителя не больше значений детей.
+    // Минимальная куча: значение родителя не больше значений детей.
     void heapifyUp(std::size_t i) {
         while (i>0) {
             std::size_t p=(i-1)/2;
@@ -244,7 +244,7 @@ template<class T> class PriorityQueue {
             std::swap(heap[i],heap[p]); i=p;
         }
     }
-    // Опускаем элемент к меньшему ребёнку до восстановления свойства min-heap.
+    // Опускаем элемент к меньшему ребёнку до восстановления свойства минимальной кучи.
     void heapifyDown(std::size_t i) {
         while (i<count/2) {
             std::size_t child=2*i+1;
@@ -317,7 +317,7 @@ int main() {
     assert(!q.isPalindrome());
     std::cout<<"Queue [2 2 1 7] palindrome: "<<q.isPalindrome()<<'\n';
     while (!q.isEmpty()) q.dequeue();
-    // Многократный переход через конец массива и расширение после wrap-around.
+    // Многократный переход через конец массива и расширение после перехода через конец кольцевого буфера.
     for (int i=0;i<1000;++i) { q.enqueue(i); assert(q.dequeue()==i); }
     for (int i=0;i<1000;++i) q.enqueue(i);
     for (int i=0;i<1000;++i) assert(q.dequeue()==i);
