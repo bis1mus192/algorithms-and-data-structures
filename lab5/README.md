@@ -65,16 +65,18 @@ Buffer выделяет все ячейки ёмкости сразу: T дол�
 ## 5 Листинг программы
 
 ```cpp
+// Встроенные проверки assert должны выполняться и в оптимизированной сборке.
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
+// Подключаем используемые алгоритмы, контейнеры и средства стандартной библиотеки.
 #include <cassert>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <utility>
 #include <string>
- 
+
 // Собственный расширяемый массив: STL-контейнеры не используются.
 // T должен быть default-constructible и копируемым.
 template<class T> class Buffer {
@@ -86,8 +88,11 @@ public:
     Buffer& operator=(const Buffer&)=delete;
     T& operator[](std::size_t i) { return data[i]; }
     const T& operator[](std::size_t i) const { return data[i]; }
+    // Возвращаем количество выделенных ячеек.
     std::size_t capacity() const { return cap; }
+    // Удваиваем буфер и переносим элементы из логического порядка в непрерывный диапазон.
     void grow(std::size_t count, std::size_t start=0) {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (cap > static_cast<std::size_t>(-1)/2)
             throw std::length_error("Capacity overflow");
         std::size_t next=cap ? cap*2 : 2;
@@ -96,24 +101,30 @@ public:
         data=std::move(p); cap=next;
     }
 };
- 
+
 template<class T> class Stack {
     Buffer<T> data;
     std::size_t count=0;
 public:
+    // Сохраняем новый элемент; при нехватке места расширяем массив.
     void push(const T& x) {
         T value=x; // Защита от ссылки на элемент при расширении.
         if (count==data.capacity()) data.grow(count);
         data[count]=value; ++count;
     }
+    // Возвращаем верхний элемент и восстанавливаем состояние после удаления.
     T pop() {
         T value=top(); --count; return value;
     }
+    // Читаем верхний элемент; пустой контейнер вызывает исключение.
     const T& top() const {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (isEmpty()) throw std::underflow_error("Empty stack");
         return data[count-1];
     }
+    // Проверяем нулевой размер контейнера.
     bool isEmpty() const { return count==0; }
+    // Возвращаем сохранённое число элементов без обхода контейнера.
     std::size_t size() const { return count; }
     // Стабильное уплотнение сохраняет порядок от дна к вершине.
     std::size_t removeOdd() {
@@ -123,25 +134,31 @@ public:
         count=kept; return old-kept;
     }
 };
- 
+
 template<class T> class Queue {
     Buffer<T> data;
     std::size_t head=0, count=0;
 public:
+    // Добавляем значение в конец кольцевого буфера; при расширении выравниваем начало.
     void enqueue(const T& x) {
         T value=x;
         if (count==data.capacity()) { data.grow(count,head); head=0; }
         data[(head+count)%data.capacity()]=value; ++count;
     }
+    // Возвращаем первый элемент и сдвигаем начало кольцевой очереди.
     T dequeue() {
         T value=front();
         head=(head+1)%data.capacity(); --count; return value;
     }
+    // Читаем первый элемент после проверки непустоты.
     const T& front() const {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (isEmpty()) throw std::underflow_error("Empty queue");
         return data[head];
     }
+    // Проверяем нулевой размер контейнера.
     bool isEmpty() const { return count==0; }
+    // Возвращаем сохранённое число элементов без обхода контейнера.
     std::size_t size() const { return count; }
     // Сравнение логических позиций кольцевого буфера без изменения очереди.
     bool isPalindrome() const {
@@ -151,7 +168,7 @@ public:
         return true;
     }
 };
- 
+
 template<class T> class Deque {
     struct Node {
         T value; Node* prev=nullptr; Node* next=nullptr;
@@ -160,6 +177,7 @@ template<class T> class Deque {
     Node* head=nullptr;
     Node* tail=nullptr;
     std::size_t count=0;
+    // Исключаем узел из структуры и освобождаем принадлежащую ему память.
     void erase(Node* p) {
         if (p->prev) p->prev->next=p->next; else head=p->next;
         if (p->next) p->next->prev=p->prev; else tail=p->prev;
@@ -169,29 +187,41 @@ public:
     Deque()=default;
     Deque(const Deque&)=delete;
     Deque& operator=(const Deque&)=delete;
+    // Сохраняем адрес следующего узла до удаления текущего.
     ~Deque() { while (head) erase(head); }
+    // Создаём узел перед первым элементом и обновляем начало списка.
     void push_front(const T& x) {
         Node* p=new Node(x); p->next=head;
         if (head) head->prev=p; else tail=p;
         head=p; ++count;
     }
+    // Добавляем элемент в конец, сохраняя связь с прежним последним элементом.
     void push_back(const T& x) {
         Node* p=new Node(x); p->prev=tail;
         if (tail) tail->next=p; else head=p;
         tail=p; ++count;
     }
+    // Читаем первый элемент после проверки непустоты.
     const T& front() const {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (isEmpty()) throw std::underflow_error("Empty deque");
         return head->value;
     }
+    // Читаем последний элемент после проверки непустоты.
     const T& back() const {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (isEmpty()) throw std::underflow_error("Empty deque");
         return tail->value;
     }
+    // Извлекаем первый элемент; обращение к пустому контейнеру отклоняется.
     T pop_front() { T value=front(); erase(head); return value; }
+    // Извлекаем последний элемент; обращение к пустому контейнеру отклоняется.
     T pop_back() { T value=back(); erase(tail); return value; }
+    // Проверяем нулевой размер контейнера.
     bool isEmpty() const { return count==0; }
+    // Возвращаем сохранённое число элементов без обхода контейнера.
     std::size_t size() const { return count; }
+    // Удаляем нечётные числа и возвращаем количество удалённых элементов.
     std::size_t removeOdd() {
         std::size_t old=count;
         for (Node* p=head;p;) {
@@ -202,7 +232,7 @@ public:
         return old-count;
     }
 };
- 
+
 template<class T> class PriorityQueue {
     Buffer<T> heap;
     std::size_t count=0;
@@ -214,6 +244,7 @@ template<class T> class PriorityQueue {
             std::swap(heap[i],heap[p]); i=p;
         }
     }
+    // Опускаем элемент к меньшему ребёнку до восстановления свойства min-heap.
     void heapifyDown(std::size_t i) {
         while (i<count/2) {
             std::size_t child=2*i+1;
@@ -223,33 +254,43 @@ template<class T> class PriorityQueue {
         }
     }
 public:
+    // Сохраняем новый элемент; при нехватке места расширяем массив.
     void push(const T& x) {
         T value=x;
         if (count==heap.capacity()) heap.grow(count);
         heap[count]=value; ++count; heapifyUp(count-1);
     }
+    // Читаем верхний элемент; пустой контейнер вызывает исключение.
     const T& top() const {
+        // Проверяем недопустимый случай до дальнейших вычислений или изменения состояния.
         if (isEmpty()) throw std::underflow_error("Empty priority queue");
         return heap[0];
     }
+    // Возвращаем верхний элемент и восстанавливаем состояние после удаления.
     T pop() {
         T value=top();
         if (count>1) heap[0]=heap[count-1];
         --count; if (count) heapifyDown(0); return value;
     }
+    // Проверяем нулевой размер контейнера.
     bool isEmpty() const { return count==0; }
+    // Возвращаем сохранённое число элементов без обхода контейнера.
     std::size_t size() const { return count; }
 };
- 
+
+// Проверяем получение исключения при обращении к пустой структуре.
 template<class F> void underflow(F f) {
     bool caught=false;
+    // Исключения из операций передаются соответствующему обработчику.
     try { f(); } catch (const std::underflow_error&) { caught=true; }
     assert(caught);
 }
- 
+
+// Выполняем проверки, демонстрируем операции и выводим результаты работы.
 int main() {
     std::cout<<std::boolalpha;
     Stack<int> s;
+    // Проверяем получение исключения при обращении к пустой структуре.
     underflow([&]{s.pop();}); underflow([&]{s.top();});
     assert(s.removeOdd()==0);
     for (int x:{-3,-2,-1,0,1,2,3,4}) s.push(x);
@@ -261,8 +302,9 @@ int main() {
     std::cout<<'\n'; assert(s.isEmpty());
     s.push(1); s.push(-3); assert(s.removeOdd()==2 && s.isEmpty());
     s.push(2); s.push(s.top()); assert(s.removeOdd()==0 && s.pop()==2);
- 
+
     Queue<int> q;
+    // Проверяем получение исключения при обращении к пустой структуре.
     underflow([&]{q.dequeue();}); underflow([&]{q.front();});
     assert(q.isPalindrome());
     q.enqueue(9); assert(q.isPalindrome()); q.dequeue();
@@ -279,9 +321,11 @@ int main() {
     for (int i=0;i<1000;++i) { q.enqueue(i); assert(q.dequeue()==i); }
     for (int i=0;i<1000;++i) q.enqueue(i);
     for (int i=0;i<1000;++i) assert(q.dequeue()==i);
- 
+
     Deque<int> d;
+    // Проверяем получение исключения при обращении к пустой структуре.
     underflow([&]{d.pop_front();}); underflow([&]{d.pop_back();});
+    // Проверяем получение исключения при обращении к пустой структуре.
     underflow([&]{d.front();}); underflow([&]{d.back();});
     assert(d.removeOdd()==0);
     for (int x:{-3,-2,-1,0,1,2,3,4}) d.push_back(x);
@@ -298,8 +342,9 @@ int main() {
     assert(d.removeOdd()==0 && d.pop_back()==4);
     assert(d.pop_front()==0 && d.pop_back()==2 && d.isEmpty());
     d.push_back(9); assert(d.pop_front()==9 && d.isEmpty());
- 
+
     PriorityQueue<int> pq;
+    // Проверяем получение исключения при обращении к пустой структуре.
     underflow([&]{pq.pop();}); underflow([&]{pq.top();});
     for (int x:{30,10,50,20,-5,10,0}) pq.push(x);
     assert(pq.size()==7);
