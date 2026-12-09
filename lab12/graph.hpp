@@ -8,6 +8,7 @@
 
 namespace lab12 {
 using Weight = long long;
+// INF существенно больше любого допустимого конечного расстояния.
 constexpr Weight INF = 4000000000000000000LL;
 struct Edge { int to; Weight weight; };
 class Graph {
@@ -35,10 +36,12 @@ public:
         return count;
     }
 };
+// Для каждой вершины храним расстояние и предка кратчайшего пути.
 struct DijkstraResult {
     int start;
     std::vector<Weight> dist;
     std::vector<int> parent;
+    // Недостижимая вершина не имеет пути; предков читаем в обратном порядке.
     std::vector<int> path(int target) const {
         if (target<0 || target>=static_cast<int>(dist.size()))
             throw std::out_of_range("Invalid target");
@@ -49,6 +52,7 @@ struct DijkstraResult {
         return p;
     }
 };
+// Минимальная очередь хранит кандидатов (расстояние, вершина).
 inline DijkstraResult dijkstra(const Graph& g, int start) {
     g.check(start);
     // Проверяется весь граф, включая недостижимые из start дуги.
@@ -68,6 +72,7 @@ inline DijkstraResult dijkstra(const Graph& g, int start) {
     }
     return r;
 }
+// next восстанавливает путь, bad отмечает влияние отрицательного цикла.
 struct FloydResult {
     std::vector<std::vector<Weight>> dist;
     std::vector<std::vector<int>> next;
@@ -90,11 +95,13 @@ struct FloydResult {
         return *std::max_element(dist[u].begin(),dist[u].end());
     }
 };
+// На шаге k разрешаем использовать вершины 0..k как промежуточные.
 inline FloydResult floydWarshall(const Graph& g) {
     int n=g.size();
     FloydResult r{std::vector<std::vector<Weight>>(n,std::vector<Weight>(n,INF)),
                   std::vector<std::vector<int>>(n,std::vector<int>(n,-1)),
                   std::vector<std::vector<bool>>(n,std::vector<bool>(n,false)),false};
+    // На диагонали ноль; для параллельных дуг выбираем наименьший вес.
     for (int u=0; u<n; ++u) {
         r.dist[u][u]=0; r.next[u][u]=u;
         for (auto e:g.edges(u)) if (e.weight<r.dist[u][e.to]) {
@@ -111,6 +118,7 @@ inline FloydResult floydWarshall(const Graph& g) {
             }
         }
     }
+    // Отрицательный цикл влияет на пару u,v, если он достижим из u и ведёт в v.
     for (int k=0; k<n; ++k) if (r.dist[k][k]<0) {
         r.hasNegativeCycle=true;
         for (int u=0; u<n; ++u) for (int v=0; v<n; ++v)

@@ -13,13 +13,21 @@ void showPath(const std::vector<int>& path) {
     for (std::size_t i=0; i<path.size(); ++i) std::cout << (i ? "->" : "") << path[i];
     std::cout << '\n';
 }
+// Печатаем все расстояния Флойда, эксцентриситеты и сравнение с Дейкстрой.
 void report(const Graph& g, int start) {
     auto f=floydWarshall(g);
     std::cout << "V=" << g.size() << " E=" << g.edgeCount() << " start=" << start << '\n';
     std::cout << "FLOYD MATRIX (INF=unreachable; -INF=negative cycle)\n";
+    const auto cell = [&](int u, int v) {
+        return f.bad[u][v] ? std::string("-INF") : value(f.dist[u][v]);
+    };
+    int width = 6;
+    for (int u=0; u<g.size(); ++u)
+        for (int v=0; v<g.size(); ++v)
+            width = std::max(width, static_cast<int>(cell(u,v).size())+1);
     for (int u=0; u<g.size(); ++u) {
         for (int v=0; v<g.size(); ++v)
-            std::cout << std::setw(6) << (f.bad[u][v] ? "-INF" : value(f.dist[u][v]));
+            std::cout << std::setw(width) << cell(u,v);
         std::cout << '\n';
     }
     std::cout << "Negative cycle: " << std::boolalpha << f.hasNegativeCycle << '\n';
@@ -49,6 +57,7 @@ void report(const Graph& g, int start) {
     } catch (const std::invalid_argument& e) { std::cout << e.what() << '\n'; }
 }
 volatile Weight checksum=0; // Результат каждого замера используется.
+// Время одного запуска усредняем внутри серии, затем берём медиану семи серий.
 template<class F> double timing(int repeats, F action) {
     action(); // Прогрев вне измеряемого интервала.
     std::vector<double> samples;
@@ -61,6 +70,7 @@ template<class F> double timing(int repeats, F action) {
     std::sort(samples.begin(),samples.end());
     return samples[3];
 }
+// Сверяем ответы до замеров; построение графа не входит во время алгоритмов.
 void benchmark() {
     std::cout << "BENCHMARK: median of 7 batches; microseconds per call\n"
               << "V E start repeats_D repeats_F Dijkstra_us Floyd_us\n" << std::fixed << std::setprecision(3);
@@ -77,6 +87,7 @@ void benchmark() {
                   << ' ' << td << ' ' << tf << '\n';
     }
 }
+// Построчный ввод отклоняет недостающие значения и лишние поля.
 template<class... T> void read(T&... values) {
     std::string line;
     if (!std::getline(std::cin,line)) throw std::invalid_argument("Unexpected end of input");
@@ -85,6 +96,7 @@ template<class... T> void read(T&... values) {
     in >> std::ws;
     if (!in.eof()) throw std::invalid_argument("Extra input fields");
 }
+// Пустой граф не требует начальной вершины; лишние строки считаются ошибкой.
 void interactive() {
     int n,m; read(n,m); Graph g(n);
     if (m<0 || m>n*n) throw std::invalid_argument("E must be in [0,V*V]");
@@ -97,6 +109,7 @@ void interactive() {
             throw std::invalid_argument("Extra input rows");
     report(g,start);
 }
+// Отдельные примеры показывают отрицательную дугу и отрицательный цикл.
 void demo() {
     std::cout << "DENSE DIRECTED DEMO (seed=1208)\n";
     auto g=denseGraph(6,1208); report(g,0);

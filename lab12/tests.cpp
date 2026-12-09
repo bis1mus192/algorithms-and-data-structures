@@ -11,6 +11,7 @@ template<class E, class F> void rejects(F action) {
     try { action(); } catch (const E&) { caught=true; }
     require(caught,"expected exception");
 }
+// Проверяем концы пути, существование каждой дуги и сумму её минимальных весов.
 void validPath(const Graph& g, const std::vector<int>& p, int s, int t, Weight expected) {
     if (expected==INF) { require(p.empty(),"unreachable path"); return; }
     require(!p.empty() && p.front()==s && p.back()==t,"path endpoints");
@@ -23,6 +24,7 @@ void validPath(const Graph& g, const std::vector<int>& p, int s, int t, Weight e
     }
     require(sum==expected,"path weight");
 }
+// Независимый Беллман-Форд проверяет Флойда и влияние отрицательных циклов.
 void check(const Graph& g, bool nonnegative) {
     auto f=floydWarshall(g); int n=g.size(); bool any=false;
     for (int s=0; s<n; ++s) {
@@ -60,6 +62,7 @@ void check(const Graph& g, bool nonnegative) {
     require(f.hasNegativeCycle==any,"negative cycle flag");
 }
 }
+// Проверяем границы, случайные графы и большие положительные/отрицательные суммы.
 void runTests() {
     Graph empty(0); check(empty,true);
     rejects<std::out_of_range>([&]{ dijkstra(empty,0); });

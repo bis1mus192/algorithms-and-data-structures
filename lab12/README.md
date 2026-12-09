@@ -41,7 +41,7 @@
 
 ### 2.2 Алгоритм Дейкстры
 
-Начальное расстояние до старта равно нулю, до остальных вершин - INF. В минимальную priority_queue помещается пара (расстояние, вершина). Извлекается минимальная оценка, затем для каждой исходящей дуги выполняется релаксация: если d[u]+w(u,v)<d[v], обновляются d[v] и parent[v], новая оценка добавляется в очередь. Запись, расстояние которой уже отличается от d[u], устарела и пропускается.
+Начальное расстояние до старта равно нулю, до остальных вершин - INF. В минимальную priority_queue помещается пара (расстояние, вершина). Извлекается минимальная оценка, затем для каждой исходящей дуги выполняется релаксация: если `d[u]+w(u,v)<d[v]`, обновляются d[v] и parent[v], новая оценка добавляется в очередь. Запись, расстояние которой уже отличается от d[u], устарела и пропускается.
 
 Все веса должны быть неотрицательными. Тогда при обработке актуальной минимальной оценки никакое дальнейшее продолжение маршрута не уменьшит её через ещё более далёкую вершину. Программа проверяет отрицательные веса во всём графе до запуска. Массив parent хранит предшественников. Путь восстанавливается от цели до старта и разворачивается; для недостижимой цели возвращается пустой вектор, для старта - вектор из одной вершины.
 
@@ -64,7 +64,7 @@
 3. Сформировать граф на 20 вершинах со случайными весами, выбрать случайный старт и сравнить расстояния обоих алгоритмов для одинаковых пар.
 4. Измерить время для V=10,20,50,100: Дейкстра из одного источника, Флойд для всех пар. Построить график, дать анализ сложности, ответы на вопросы и выводы.
 
-Граф хранится в списках смежности vector<vector<Edge>>. Генератор строит полный ориентированный граф без петель: E=V(V-1), плотность относительно всех возможных дуг между различными вершинами 100%. Веса равны 1+mt19937()%100. Дуга u → v генерируется независимо от v → u, симметрия не предполагается. Фиксированные seed обеспечивают повторяемость эксперимента. Для примера V=6 seed=1208; для V=20 seed графа 1228, seed выбора старта 812, получен старт 11.
+Граф хранится в списках смежности `vector<vector<Edge>>`. Генератор строит полный ориентированный граф без петель: E=V(V-1), плотность относительно всех возможных дуг между различными вершинами 100%. Веса равны 1+mt19937()%100. Дуга u → v генерируется независимо от v → u, симметрия не предполагается. Фиксированные seed обеспечивают повторяемость эксперимента. Для примера V=6 seed=1208; для V=20 seed графа 1228, seed выбора старта 812, получен старт 11.
 
 Дополнительно реализованы восстановление путей обоими алгоритмами, обнаружение отрицательных циклов и ввод собственного графа. Допустимы 0≤V≤500, целые веса от -10⁹ до 10⁹. Класс поддерживает петли и параллельные дуги. Консольный режим ограничивает число входных дуг E≤V². Дейкстра отклоняет любой отрицательный вес; Флойд продолжает работу и сообщает влияние циклов.
 
@@ -83,7 +83,7 @@
 
 ## 4 Листинг программы с комментариями
 
-Полные тексты исходников. Проверки используют исключения и не отключаются при NDEBUG. Алгоритмы не зависят от консольного интерфейса.
+Полные тексты исходников и проверок.
 
 ### graph.hpp
 
@@ -98,6 +98,7 @@
 
 namespace lab12 {
 using Weight = long long;
+// INF существенно больше любого допустимого конечного расстояния.
 constexpr Weight INF = 4000000000000000000LL;
 struct Edge { int to; Weight weight; };
 class Graph {
@@ -125,10 +126,12 @@ public:
         return count;
     }
 };
+// Для каждой вершины храним расстояние и предка кратчайшего пути.
 struct DijkstraResult {
     int start;
     std::vector<Weight> dist;
     std::vector<int> parent;
+    // Недостижимая вершина не имеет пути; предков читаем в обратном порядке.
     std::vector<int> path(int target) const {
         if (target<0 || target>=static_cast<int>(dist.size()))
             throw std::out_of_range("Invalid target");
@@ -139,6 +142,7 @@ struct DijkstraResult {
         return p;
     }
 };
+// Минимальная очередь хранит кандидатов (расстояние, вершина).
 inline DijkstraResult dijkstra(const Graph& g, int start) {
     g.check(start);
     // Проверяется весь граф, включая недостижимые из start дуги.
@@ -158,6 +162,7 @@ inline DijkstraResult dijkstra(const Graph& g, int start) {
     }
     return r;
 }
+// next восстанавливает путь, bad отмечает влияние отрицательного цикла.
 struct FloydResult {
     std::vector<std::vector<Weight>> dist;
     std::vector<std::vector<int>> next;
@@ -180,11 +185,13 @@ struct FloydResult {
         return *std::max_element(dist[u].begin(),dist[u].end());
     }
 };
+// На шаге k разрешаем использовать вершины 0..k как промежуточные.
 inline FloydResult floydWarshall(const Graph& g) {
     int n=g.size();
     FloydResult r{std::vector<std::vector<Weight>>(n,std::vector<Weight>(n,INF)),
                   std::vector<std::vector<int>>(n,std::vector<int>(n,-1)),
                   std::vector<std::vector<bool>>(n,std::vector<bool>(n,false)),false};
+    // На диагонали ноль; для параллельных дуг выбираем наименьший вес.
     for (int u=0; u<n; ++u) {
         r.dist[u][u]=0; r.next[u][u]=u;
         for (auto e:g.edges(u)) if (e.weight<r.dist[u][e.to]) {
@@ -201,6 +208,7 @@ inline FloydResult floydWarshall(const Graph& g) {
             }
         }
     }
+    // Отрицательный цикл влияет на пару u,v, если он достижим из u и ведёт в v.
     for (int k=0; k<n; ++k) if (r.dist[k][k]<0) {
         r.hasNegativeCycle=true;
         for (int u=0; u<n; ++u) for (int v=0; v<n; ++v)
@@ -237,13 +245,21 @@ void showPath(const std::vector<int>& path) {
     for (std::size_t i=0; i<path.size(); ++i) std::cout << (i ? "->" : "") << path[i];
     std::cout << '\n';
 }
+// Печатаем все расстояния Флойда, эксцентриситеты и сравнение с Дейкстрой.
 void report(const Graph& g, int start) {
     auto f=floydWarshall(g);
     std::cout << "V=" << g.size() << " E=" << g.edgeCount() << " start=" << start << '\n';
     std::cout << "FLOYD MATRIX (INF=unreachable; -INF=negative cycle)\n";
+    const auto cell = [&](int u, int v) {
+        return f.bad[u][v] ? std::string("-INF") : value(f.dist[u][v]);
+    };
+    int width = 6;
+    for (int u=0; u<g.size(); ++u)
+        for (int v=0; v<g.size(); ++v)
+            width = std::max(width, static_cast<int>(cell(u,v).size())+1);
     for (int u=0; u<g.size(); ++u) {
         for (int v=0; v<g.size(); ++v)
-            std::cout << std::setw(6) << (f.bad[u][v] ? "-INF" : value(f.dist[u][v]));
+            std::cout << std::setw(width) << cell(u,v);
         std::cout << '\n';
     }
     std::cout << "Negative cycle: " << std::boolalpha << f.hasNegativeCycle << '\n';
@@ -273,6 +289,7 @@ void report(const Graph& g, int start) {
     } catch (const std::invalid_argument& e) { std::cout << e.what() << '\n'; }
 }
 volatile Weight checksum=0; // Результат каждого замера используется.
+// Время одного запуска усредняем внутри серии, затем берём медиану семи серий.
 template<class F> double timing(int repeats, F action) {
     action(); // Прогрев вне измеряемого интервала.
     std::vector<double> samples;
@@ -285,6 +302,7 @@ template<class F> double timing(int repeats, F action) {
     std::sort(samples.begin(),samples.end());
     return samples[3];
 }
+// Сверяем ответы до замеров; построение графа не входит во время алгоритмов.
 void benchmark() {
     std::cout << "BENCHMARK: median of 7 batches; microseconds per call\n"
               << "V E start repeats_D repeats_F Dijkstra_us Floyd_us\n" << std::fixed << std::setprecision(3);
@@ -301,6 +319,7 @@ void benchmark() {
                   << ' ' << td << ' ' << tf << '\n';
     }
 }
+// Построчный ввод отклоняет недостающие значения и лишние поля.
 template<class... T> void read(T&... values) {
     std::string line;
     if (!std::getline(std::cin,line)) throw std::invalid_argument("Unexpected end of input");
@@ -309,6 +328,7 @@ template<class... T> void read(T&... values) {
     in >> std::ws;
     if (!in.eof()) throw std::invalid_argument("Extra input fields");
 }
+// Пустой граф не требует начальной вершины; лишние строки считаются ошибкой.
 void interactive() {
     int n,m; read(n,m); Graph g(n);
     if (m<0 || m>n*n) throw std::invalid_argument("E must be in [0,V*V]");
@@ -321,6 +341,7 @@ void interactive() {
             throw std::invalid_argument("Extra input rows");
     report(g,start);
 }
+// Отдельные примеры показывают отрицательную дугу и отрицательный цикл.
 void demo() {
     std::cout << "DENSE DIRECTED DEMO (seed=1208)\n";
     auto g=denseGraph(6,1208); report(g,0);
@@ -367,6 +388,7 @@ template<class E, class F> void rejects(F action) {
     try { action(); } catch (const E&) { caught=true; }
     require(caught,"expected exception");
 }
+// Проверяем концы пути, существование каждой дуги и сумму её минимальных весов.
 void validPath(const Graph& g, const std::vector<int>& p, int s, int t, Weight expected) {
     if (expected==INF) { require(p.empty(),"unreachable path"); return; }
     require(!p.empty() && p.front()==s && p.back()==t,"path endpoints");
@@ -379,6 +401,7 @@ void validPath(const Graph& g, const std::vector<int>& p, int s, int t, Weight e
     }
     require(sum==expected,"path weight");
 }
+// Независимый Беллман-Форд проверяет Флойда и влияние отрицательных циклов.
 void check(const Graph& g, bool nonnegative) {
     auto f=floydWarshall(g); int n=g.size(); bool any=false;
     for (int s=0; s<n; ++s) {
@@ -416,6 +439,7 @@ void check(const Graph& g, bool nonnegative) {
     require(f.hasNegativeCycle==any,"negative cycle flag");
 }
 }
+// Проверяем границы, случайные графы и большие положительные/отрицательные суммы.
 void runTests() {
     Graph empty(0); check(empty,true);
     rejects<std::out_of_range>([&]{ dijkstra(empty,0); });
@@ -459,9 +483,59 @@ void runTests() {
 }
 ```
 
+### test_cli.py
+
+```python
+"""Проверка консольного интерфейса: python test_cli.py путь_к_lab12.exe."""
+import subprocess
+import sys
+
+exe = sys.argv[1]
+# Каждый сценарий задаёт ввод, ожидаемый код завершения и фрагмент результата.
+cases = [
+    ('empty', '0 0\n', 0, 'V=0 E=0'),
+    ('single', '1 0\n0\n', 0, '0: 0 | 0'),
+    ('zero', '3 2\n0 1 0\n1 2 5\n0\n', 0, '2: 5 | 0->1->2'),
+    ('negative', '2 1\n0 1 -2\n0\n', 0, 'Dijkstra requires nonnegative weights'),
+    ('cycle', '2 2\n0 1 -2\n1 0 1\n0\n', 0, 'Negative cycle: true'),
+    ('large distances', '3 2\n0 1 1000000000\n1 2 1000000000\n0\n', 0, 'Dijkstra vs Floyd: MATCH'),
+    ('negative distance', '2 1\n0 1 -1000000000\n0\n', 0, 'Negative cycle: false'),
+    ('size', '501 0\n', 1, 'V must be'),
+    ('count', '2 5\n', 1, 'E must be'),
+    ('index', '2 1\n0 2 1\n0\n', 1, 'Vertex outside'),
+    ('weight', '2 1\n0 1 1000000001\n0\n', 1, 'Absolute weight'),
+    ('missing', '2 1\n', 1, 'Unexpected end'),
+    ('extra field', '2 0 x\n', 1, 'Extra input fields'),
+    ('extra row', '1 0\n0\nx\n', 1, 'Extra input rows'),
+    ('invalid start', '1 0\n1\n', 1, 'Vertex outside'),
+    ('overflow', '99999999999999 0\n', 1, 'Invalid input row'),
+]
+# Запускаем программу отдельным процессом и проверяем также сообщения об ошибках.
+for name, data, code, fragment in cases:
+    p = subprocess.run([exe, '--interactive'], input=data, text=True, capture_output=True, timeout=15)
+    if p.returncode != code or fragment not in p.stdout+p.stderr:
+        raise RuntimeError((name, p.returncode, p.stdout, p.stderr))
+    if name in ('large distances', 'negative distance'):
+        lines = p.stdout.splitlines()
+        start = lines.index('FLOYD MATRIX (INF=unreachable; -INF=negative cycle)')+1
+        n = 3 if name == 'large distances' else 2
+        matrix = [line.split() for line in lines[start:start+n]]
+        expected = [['0', '1000000000', '2000000000'], ['INF', '0', '1000000000'],
+                    ['INF', 'INF', '0']] if n == 3 else [['0', '-1000000000'], ['INF', '0']]
+        if matrix != expected:
+            raise RuntimeError((name, 'Matrix columns are not separated', matrix))
+    print('PASS:', name)
+p = subprocess.run([exe, '--unknown'], capture_output=True, timeout=15)
+if p.returncode != 2:
+    raise RuntimeError('unknown mode')
+print(f'CLI: {len(cases)+1}/{len(cases)+1} PASSED')
+```
+
 ## 5 Результаты работы
 
 ### 5.1 Плотный граф и эксцентриситеты
+
+Ширина столбцов консольной матрицы выбирается по максимальной длине значения, поэтому большие расстояния и обозначения INF/-INF разделены пробелами.
 
 В демонстрации V=6, E=30, старт 0. Итоговая матрица кратчайших расстояний:
 
@@ -500,7 +574,7 @@ void runTests() {
 - Плотные графы V=10,20,50,100: все источники и цели, расстояния, достижимость, стоимость восстановленных путей и эксцентриситеты.
 - Пустой и одноэлементный графы, нулевые веса, петли, параллельные дуги, недостижимость, неверные индексы и веса, отрицательная дуга в недостижимой компоненте.
 - Цепочка V=500 с весами 10⁹: расстояние до конца 499000000000, корректное восстановление. Плотный граф с отрицательными циклами проверяет защиту арифметики.
-- 15 сценариев консольного интерфейса: допустимый ввод, отрицательные веса, цикл, ошибки размеров, числа дуг, индексов, весов, стартовой вершины, неполные данные, лишние поля и строки, переполнение целочисленного ввода, неизвестный режим. Все прошли с ожидаемыми кодами возврата.
+- 17 сценариев консольного интерфейса: допустимый ввод, отрицательные веса, цикл, ошибки размеров, числа дуг, индексов, весов, стартовой вершины, неполные данные, лишние поля и строки, переполнение целочисленного ввода, неизвестный режим. Дополнительно проверено разделение столбцов матрицы при больших положительных и отрицательных расстояниях. Все прошли с ожидаемыми кодами возврата. Проверки находятся в `test_cli.py`.
 
 ![Результаты автоматических проверок](screenshots/tests.png)
 
@@ -577,3 +651,5 @@ g++ -std=c++17 -O2 -Wall -Wextra -pedantic main.cpp tests.cpp -o lab12.exe
 ```
 
 Без аргументов (или с --demo) выполняются тесты, демонстрации и измерения. --test запускает только тесты, --benchmark - только замеры, --interactive - обработку пользовательского графа. Сторонние библиотеки и входные файлы для демонстрации не требуются. В состав сдаваемой работы входят README.md, graph.hpp, main.cpp, tests.cpp и иллюстрации в screenshots/.
+
+Консольные проверки: `python test_cli.py .\lab12.exe` в PowerShell или `python test_cli.py ./lab12` в Linux.
