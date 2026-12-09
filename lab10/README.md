@@ -64,7 +64,7 @@ LCA - самый глубокий общий предок двух узлов; �
 
 Вариант 8. Часть 1: вставка, балансировка, поиск, удаление AVL и LCA. Часть 2: вставка, поиск, удаление Trie и импорт из файла. Часть 3: AVL и обычное BST; время вставки и поиска для N = 1000, 5000, 10000, случайный и возрастающий порядок; таблица зависимости времени от N. Выполнено дополнительное сравнение BST, AVL и Trie на строках.
 
-SearchTree<Key, Balanced> использует один тип узла и одинаковый порядок сравнения для BST и AVL. В BST вставка и поиск итеративны, сохранённые высоты не используются; фактическая высота вычисляется отдельным обходом вне измерения. BST нужен для сравнительного анализа, удаление реализовано в AVL. Освобождение обоих деревьев итеративно, поэтому цепочка из 10000 узлов не вызывает рекурсивного уничтожения. Копирование запрещено. AVL дополнительно проверяет строгие границы ключей, истинные высоты и баланс каждого узла. Повторы не создают новые узлы.
+`SearchTree<Key, Balanced>` использует один тип узла и одинаковый порядок сравнения для BST и AVL. В BST вставка и поиск итеративны, сохранённые высоты не используются; фактическая высота вычисляется отдельным обходом вне измерения. BST нужен для сравнительного анализа, удаление реализовано в AVL. Освобождение обоих деревьев итеративно, поэтому цепочка из 10000 узлов не вызывает рекурсивного уничтожения. Копирование запрещено. AVL дополнительно проверяет строгие границы ключей, истинные высоты и баланс каждого узла. Повторы не создают новые узлы.
 
 Trie принимает только ASCII a-z, длина слова до 256 символов включительно. Ограничение длины ограничивает глубину рекурсивного удаления, перечисления и уничтожения. Проверка всей строки предшествует вставке. Для некорректного ввода публичные операции выбрасывают invalid_argument. Пустая строка разрешена как слово; startsWith("") означает существование пустого пути и всегда возвращает true, даже в пустом Trie. Повторная вставка возвращает false, удаление отсутствующего слова - false.
 
@@ -106,9 +106,11 @@ template<class Key, bool Balanced> class SearchTree {
     using Link = std::unique_ptr<Node>;
     Link root_;
     std::size_t size_ = 0;
+    // Высота пустого поддерева равна 0; лист имеет высоту 1.
     static int h(const Link& p) { return p ? p->height : 0; }
     static int bf(const Link& p) { return h(p->left) - h(p->right); }
     static void update(Link& p) { p->height = 1 + std::max(h(p->left), h(p->right)); }
+    // Правый поворот сохраняет порядок ключей; высоты обновляются снизу вверх.
     static void rightRotate(Link& y) {
         auto x = std::move(y->left);
         y->left = std::move(x->right);
@@ -117,6 +119,7 @@ template<class Key, bool Balanced> class SearchTree {
         update(x);
         y = std::move(x);
     }
+    // Левый поворот симметричен правому и переносит правого потомка в корень.
     static void leftRotate(Link& x) {
         auto y = std::move(x->right);
         x->right = std::move(y->left);
@@ -125,6 +128,7 @@ template<class Key, bool Balanced> class SearchTree {
         update(y);
         x = std::move(y);
     }
+    // При модуле баланса больше 1 выбираем одиночный или двойной поворот.
     static void balance(Link& p) {
         if (!p) return;
         update(p);
@@ -136,6 +140,7 @@ template<class Key, bool Balanced> class SearchTree {
             leftRotate(p); // RR
         }
     }
+    // После обычной вставки BST восстанавливаем баланс на обратном ходе рекурсии.
     static bool avlInsert(Link& p, const Key& key) {
         if (!p) { p = std::make_unique<Node>(key); return true; }
         bool added;
@@ -155,6 +160,7 @@ template<class Key, bool Balanced> class SearchTree {
                 auto child = p->left ? std::move(p->left) : std::move(p->right);
                 p = std::move(child);
             } else {
+                // При двух потомках заменяем ключ минимальным ключом правого поддерева.
                 const Node* next = p->right.get();
                 while (next->left) next = next->left.get();
                 Key replacement = next->key;
@@ -166,6 +172,7 @@ template<class Key, bool Balanced> class SearchTree {
         balance(p); // Удаление может потребовать балансировки до корня.
         return removed;
     }
+    // Одновременно проверяем границы ключей, сохранённые высоты и баланс AVL.
     static int validate(const Node* p, const Key* low, const Key* high) {
         if (!p) return 0;
         if ((low && !(*low < p->key)) || (high && !(p->key < *high))) return -1;
@@ -199,6 +206,7 @@ public:
             }
         }
     }
+    // Параметр Balanced выбирает реализацию AVL или обычного BST при компиляции.
     bool insert(const Key& key) {
         bool added;
         if constexpr (Balanced) added = avlInsert(root_, key);
@@ -215,6 +223,7 @@ public:
         if (added) ++size_;
         return added;
     }
+    // На каждом шаге исключаем одно поддерево по сравнению с текущим ключом.
     bool search(const Key& key) const {
         const Node* p = root_.get();
         while (p) {
@@ -230,6 +239,7 @@ public:
         if (removed) --size_;
         return removed;
     }
+    // Общий предок найден, когда пути к двум существующим ключам расходятся.
     std::optional<Key> lca(const Key& a, const Key& b) const {
         if (!search(a) || !search(b)) return std::nullopt;
         const Node* p = root_.get();
@@ -240,6 +250,7 @@ public:
         }
         return std::nullopt;
     }
+    // Явный стек выполняет обход слева направо и выдаёт ключи по возрастанию.
     std::vector<Key> inOrder() const {
         std::vector<Key> result;
         std::vector<const Node*> stack;
@@ -251,6 +262,7 @@ public:
         }
         return result;
     }
+    // У AVL высота сохранена; у BST вычисляем её обходом с глубинами узлов.
     int height() const {
         if constexpr (Balanced) return h(root_);
         int result = 0;
@@ -293,6 +305,7 @@ template<class Key> using BST = SearchTree<Key,false>;
 
 namespace lab10 {
 class Trie {
+    // Ветви соответствуют буквам a-z, terminal отмечает конец отдельного слова.
     struct Node {
         std::array<std::unique_ptr<Node>,26> children{};
         bool terminal = false;
@@ -308,6 +321,7 @@ class Trie {
         for (unsigned char ch : word)
             if (ch < 'a' || ch > 'z') throw std::invalid_argument("Expected lowercase ASCII a-z");
     }
+    // Проходим по буквам; наличие пути ещё не означает наличие полного слова.
     const Node* find(const std::string& word) const {
         const Node* p = &root_;
         for (char ch : word) {
@@ -316,6 +330,7 @@ class Trie {
         }
         return p;
     }
+    // Сначала снимаем признак конца слова, затем удаляем только ненужные ветви.
     static bool erase(Node& p, const std::string& word, std::size_t i) {
         if (i == word.size()) {
             if (!p.terminal) return false;
@@ -327,6 +342,7 @@ class Trie {
         if (!child->terminal && child->empty()) child.reset();
         return true;
     }
+    // Обход детей по алфавиту формирует отсортированный список слов.
     static void collect(const Node& p, std::string& word, std::vector<std::string>& out) {
         if (p.terminal) out.push_back(word);
         for (std::size_t i = 0; i < 26; ++i) if (p.children[i]) {
@@ -353,6 +369,7 @@ public:
         check(word); const Node* p = find(word);
         return p && p->terminal;
     }
+    // Для префикса достаточно существования пути, независимо от terminal.
     bool startsWith(const std::string& prefix) const {
         check(prefix); return find(prefix) != nullptr;
     }
@@ -361,6 +378,7 @@ public:
         if (removed) --size_;
         return removed;
     }
+    // Находим узел префикса и собираем только его поддерево.
     std::vector<std::string> wordsByPrefix(std::string prefix) const {
         check(prefix); std::vector<std::string> result;
         const Node* p = find(prefix);
@@ -368,6 +386,7 @@ public:
         return result;
     }
     std::size_t size() const { return size_; }
+    // Неверные слова учитываем отдельно; корректные слова продолжаем загружать.
     ImportStats importStream(std::istream& in) {
         ImportStats stats;
         std::string word;
@@ -414,6 +433,7 @@ template<class F> void invalid(F f) {
     require(caught,"Invalid Trie input was accepted");
 }
 }
+// Проверяем инварианты после изменений, затем сравниваем со стандартным множеством.
 void runTests() {
     using namespace lab10;
     for (const auto& keys : std::vector<std::vector<int>>{
@@ -431,6 +451,7 @@ void runTests() {
     require(edge.remove(0) && edge.remove(INT_MIN) && edge.remove(INT_MAX),"Delete root/last");
     require(edge.valid() && edge.size()==0,"Empty after deletion");
     // Все 5040 порядков вставки: после каждого удаления проверяем высоты и BST.
+    // Перебор перестановок покрывает все порядки вставки семи разных ключей.
     std::vector<int> perm(7); std::iota(perm.begin(),perm.end(),0);
     do {
         AVLTree<int> t;
@@ -444,6 +465,7 @@ void runTests() {
             require(t.valid() && t.inOrder()==std::vector<int>(expected.begin(),expected.end()),"Deletion invariant");
         }
     } while (std::next_permutation(perm.begin(),perm.end()));
+    // Фиксированное начальное состояние делает случайные проверки повторяемыми.
     std::mt19937 rng(1008);
     AVLTree<int> avl;
     std::set<int> expected;
@@ -475,6 +497,7 @@ void runTests() {
     require(!trie.startsWith("ab"),"Invalid insertion mutated Trie");
     require(trie.insert(std::string(256,'a')) && trie.remove(std::string(256,'a')),"Max word length");
     Trie imported;
+    // Проверяем импорт с BOM, повторами и недопустимыми словами.
     std::istringstream in("\xEF\xBB\xBF" "cat car\r\ncat BAD cat! dog 123");
     auto stats=imported.importStream(in);
     require(stats.added==3 && stats.duplicates==1 && stats.rejected==3,"Import counters/BOM");
@@ -523,6 +546,7 @@ template<class F> double millis(F f) {
 }
 struct Result { double insert=0, search=0; int height=0; };
 template<class Tree,class Key>
+// Повторяем опыт пять раз на новых деревьях и берём медиану измерений.
 Result measure(const std::vector<Key>& input,const std::vector<Key>& queries) {
     std::vector<double> insertion,search;
     Result result;
@@ -539,11 +563,13 @@ Result measure(const std::vector<Key>& input,const std::vector<Key>& queries) {
     result.insert=insertion[2]; result.search=search[2];
     return result;
 }
+// Записываем число шестью буквами в системе счисления с основанием 26.
 std::string word(int key) {
     std::string s(6,'a');
     for (int i=5; i>=0; --i) { s[static_cast<std::size_t>(i)]=static_cast<char>('a'+key%26); key/=26; }
     return s;
 }
+// Все структуры получают одинаковые ключи и запросы для сравнения времени.
 void benchmark() {
     std::mt19937 rng(1008);
     std::cout << "\nNUMERIC BENCHMARK: median of 5, milliseconds, N inserts / 2N searches\n"
@@ -592,6 +618,7 @@ public:
     }
     ~DemoFile() { std::error_code ec; std::filesystem::remove(path,ec); }
 };
+// Показываем четыре типа поворотов, операции AVL и работу словаря Trie.
 void demo(const std::filesystem::path& dictionary) {
     using lab10::AVLTree;
     std::cout << "AVL ROTATIONS\n";
@@ -625,6 +652,7 @@ void demo(const std::filesystem::path& dictionary) {
     std::cout << "After removal: "; show(trie.wordsByPrefix(""));
 }
 }
+// Аргументы выбирают проверку, импорт словаря или полную демонстрацию.
 int main(int argc,char** argv) {
     try {
         std::cout << std::boolalpha << std::fixed << std::setprecision(3);

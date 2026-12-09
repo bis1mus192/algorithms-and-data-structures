@@ -16,6 +16,7 @@ template<class F> void invalid(F f) {
     require(caught,"Invalid Trie input was accepted");
 }
 }
+// Проверяем инварианты после изменений, затем сравниваем со стандартным множеством.
 void runTests() {
     using namespace lab10;
     for (const auto& keys : std::vector<std::vector<int>>{
@@ -33,6 +34,7 @@ void runTests() {
     require(edge.remove(0) && edge.remove(INT_MIN) && edge.remove(INT_MAX),"Delete root/last");
     require(edge.valid() && edge.size()==0,"Empty after deletion");
     // Все 5040 порядков вставки: после каждого удаления проверяем высоты и BST.
+    // Перебор перестановок покрывает все порядки вставки семи разных ключей.
     std::vector<int> perm(7); std::iota(perm.begin(),perm.end(),0);
     do {
         AVLTree<int> t;
@@ -46,6 +48,7 @@ void runTests() {
             require(t.valid() && t.inOrder()==std::vector<int>(expected.begin(),expected.end()),"Deletion invariant");
         }
     } while (std::next_permutation(perm.begin(),perm.end()));
+    // Фиксированное начальное состояние делает случайные проверки повторяемыми.
     std::mt19937 rng(1008);
     AVLTree<int> avl;
     std::set<int> expected;
@@ -77,6 +80,7 @@ void runTests() {
     require(!trie.startsWith("ab"),"Invalid insertion mutated Trie");
     require(trie.insert(std::string(256,'a')) && trie.remove(std::string(256,'a')),"Max word length");
     Trie imported;
+    // Проверяем импорт с BOM, повторами и недопустимыми словами.
     std::istringstream in("\xEF\xBB\xBF" "cat car\r\ncat BAD cat! dog 123");
     auto stats=imported.importStream(in);
     require(stats.added==3 && stats.duplicates==1 && stats.rejected==3,"Import counters/BOM");

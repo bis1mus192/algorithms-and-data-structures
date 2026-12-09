@@ -20,9 +20,11 @@ template<class Key, bool Balanced> class SearchTree {
     using Link = std::unique_ptr<Node>;
     Link root_;
     std::size_t size_ = 0;
+    // Высота пустого поддерева равна 0; лист имеет высоту 1.
     static int h(const Link& p) { return p ? p->height : 0; }
     static int bf(const Link& p) { return h(p->left) - h(p->right); }
     static void update(Link& p) { p->height = 1 + std::max(h(p->left), h(p->right)); }
+    // Правый поворот сохраняет порядок ключей; высоты обновляются снизу вверх.
     static void rightRotate(Link& y) {
         auto x = std::move(y->left);
         y->left = std::move(x->right);
@@ -31,6 +33,7 @@ template<class Key, bool Balanced> class SearchTree {
         update(x);
         y = std::move(x);
     }
+    // Левый поворот симметричен правому и переносит правого потомка в корень.
     static void leftRotate(Link& x) {
         auto y = std::move(x->right);
         x->right = std::move(y->left);
@@ -39,6 +42,7 @@ template<class Key, bool Balanced> class SearchTree {
         update(y);
         x = std::move(y);
     }
+    // При модуле баланса больше 1 выбираем одиночный или двойной поворот.
     static void balance(Link& p) {
         if (!p) return;
         update(p);
@@ -50,6 +54,7 @@ template<class Key, bool Balanced> class SearchTree {
             leftRotate(p); // RR
         }
     }
+    // После обычной вставки BST восстанавливаем баланс на обратном ходе рекурсии.
     static bool avlInsert(Link& p, const Key& key) {
         if (!p) { p = std::make_unique<Node>(key); return true; }
         bool added;
@@ -69,6 +74,7 @@ template<class Key, bool Balanced> class SearchTree {
                 auto child = p->left ? std::move(p->left) : std::move(p->right);
                 p = std::move(child);
             } else {
+                // При двух потомках заменяем ключ минимальным ключом правого поддерева.
                 const Node* next = p->right.get();
                 while (next->left) next = next->left.get();
                 Key replacement = next->key;
@@ -80,6 +86,7 @@ template<class Key, bool Balanced> class SearchTree {
         balance(p); // Удаление может потребовать балансировки до корня.
         return removed;
     }
+    // Одновременно проверяем границы ключей, сохранённые высоты и баланс AVL.
     static int validate(const Node* p, const Key* low, const Key* high) {
         if (!p) return 0;
         if ((low && !(*low < p->key)) || (high && !(p->key < *high))) return -1;
@@ -113,6 +120,7 @@ public:
             }
         }
     }
+    // Параметр Balanced выбирает реализацию AVL или обычного BST при компиляции.
     bool insert(const Key& key) {
         bool added;
         if constexpr (Balanced) added = avlInsert(root_, key);
@@ -129,6 +137,7 @@ public:
         if (added) ++size_;
         return added;
     }
+    // На каждом шаге исключаем одно поддерево по сравнению с текущим ключом.
     bool search(const Key& key) const {
         const Node* p = root_.get();
         while (p) {
@@ -144,6 +153,7 @@ public:
         if (removed) --size_;
         return removed;
     }
+    // Общий предок найден, когда пути к двум существующим ключам расходятся.
     std::optional<Key> lca(const Key& a, const Key& b) const {
         if (!search(a) || !search(b)) return std::nullopt;
         const Node* p = root_.get();
@@ -154,6 +164,7 @@ public:
         }
         return std::nullopt;
     }
+    // Явный стек выполняет обход слева направо и выдаёт ключи по возрастанию.
     std::vector<Key> inOrder() const {
         std::vector<Key> result;
         std::vector<const Node*> stack;
@@ -165,6 +176,7 @@ public:
         }
         return result;
     }
+    // У AVL высота сохранена; у BST вычисляем её обходом с глубинами узлов.
     int height() const {
         if constexpr (Balanced) return h(root_);
         int result = 0;

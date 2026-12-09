@@ -17,6 +17,7 @@ template<class F> double millis(F f) {
 }
 struct Result { double insert=0, search=0; int height=0; };
 template<class Tree,class Key>
+// Повторяем опыт пять раз на новых деревьях и берём медиану измерений.
 Result measure(const std::vector<Key>& input,const std::vector<Key>& queries) {
     std::vector<double> insertion,search;
     Result result;
@@ -33,11 +34,13 @@ Result measure(const std::vector<Key>& input,const std::vector<Key>& queries) {
     result.insert=insertion[2]; result.search=search[2];
     return result;
 }
+// Записываем число шестью буквами в системе счисления с основанием 26.
 std::string word(int key) {
     std::string s(6,'a');
     for (int i=5; i>=0; --i) { s[static_cast<std::size_t>(i)]=static_cast<char>('a'+key%26); key/=26; }
     return s;
 }
+// Все структуры получают одинаковые ключи и запросы для сравнения времени.
 void benchmark() {
     std::mt19937 rng(1008);
     std::cout << "\nNUMERIC BENCHMARK: median of 5, milliseconds, N inserts / 2N searches\n"
@@ -86,6 +89,7 @@ public:
     }
     ~DemoFile() { std::error_code ec; std::filesystem::remove(path,ec); }
 };
+// Показываем четыре типа поворотов, операции AVL и работу словаря Trie.
 void demo(const std::filesystem::path& dictionary) {
     using lab10::AVLTree;
     std::cout << "AVL ROTATIONS\n";
@@ -119,6 +123,7 @@ void demo(const std::filesystem::path& dictionary) {
     std::cout << "After removal: "; show(trie.wordsByPrefix(""));
 }
 }
+// Аргументы выбирают проверку, импорт словаря или полную демонстрацию.
 int main(int argc,char** argv) {
     try {
         std::cout << std::boolalpha << std::fixed << std::setprecision(3);
