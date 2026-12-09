@@ -3,6 +3,7 @@ import subprocess
 import sys
 
 exe = sys.argv[1]
+# Каждый сценарий задаёт ввод, ожидаемый код завершения и фрагмент результата.
 cases = [
     ('empty', '0 0\n', 0, 'Empty network'),
     ('single', '1 0\n0\n', 0, 'Components: 1'),
@@ -18,6 +19,7 @@ cases = [
     ('missing', '2 1\n', 1, 'Unexpected EOF'),
     ('extra field', '2 0 x\n', 1, 'Extra fields'),
 ]
+# Запускаем программу отдельным процессом и проверяем также сообщения об ошибках.
 for name, data, code, fragment in cases:
     p = subprocess.run([exe, '--interactive'], input=data, text=True, capture_output=True)
     if p.returncode != code or fragment not in p.stdout+p.stderr:

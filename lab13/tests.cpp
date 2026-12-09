@@ -31,6 +31,7 @@ void verify(const Graph& g,const Result& r) {
         for(auto e:g.edges) if(e.u==s && e.v!=s) require(visited[e.v] && e.w+1e-9>=mx[e.v]);
     }
 }
+// Для маленьких графов перебираем все подмножества рёбер как независимый эталон.
 double brute(const Graph& g) {
     double best=std::numeric_limits<double>::infinity();
     for(unsigned mask=0;mask<(1U<<g.edges.size());++mask) {
@@ -44,6 +45,7 @@ double brute(const Graph& g) {
 }
 template<class F> void rejects(F action) {bool caught=false;try{action();}catch(const std::exception&){caught=true;}require(caught);}
 }
+// Сравниваем все старты Прима с Краскалом и точным перебором.
 void runTests() {
     Graph empty(0);verify(empty,prim(empty,0));verify(empty,kruskal(empty));
     Graph one(1);one.add(0,0,-5);verify(one,prim(one,0));verify(one,kruskal(one));
@@ -60,6 +62,7 @@ void runTests() {
         if(k.components.size()==1) require(std::abs(k.weight-best)<1e-8);
         else require(std::isinf(best));
     }
+    // На больших графах проверяем сертификат минимальности по свойству цикла.
     for(int n:{50,100,200}) for(int den:{20,60,90}) {
         auto g=randomGraph(n,den,1308+n+den);verify(g,prim(g,n-1));verify(g,kruskal(g));
     }

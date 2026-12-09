@@ -7,6 +7,7 @@
 using namespace lab13;
 void runTests();
 namespace {
+// Печатаем выбранные исходные рёбра, стоимость и компоненты остовного леса.
 void show(const Graph& g,const Result& r,const std::string& label) {
     std::cout<<label<<" weight="<<r.weight<<" edges="<<r.chosen.size()<<'\n';
     for(int id:r.chosen) { auto e=g.edges[id]; std::cout<<e.u<<" - "<<e.v<<" : "<<e.w<<'\n'; }
@@ -15,16 +16,19 @@ void show(const Graph& g,const Result& r,const std::string& label) {
     if(r.components.size()>1) std::cout<<"No spanning tree: minimum spanning forest shown.\n";
     if(!g.n) std::cout<<"Empty network: no roads required.\n";
 }
+// Оба алгоритма обрабатывают один граф для прямого сравнения результата.
 void report(const Graph& g,int start) {
     std::cout<<"V="<<g.n<<" E="<<g.edges.size()<<" Prim start="<<start<<'\n';
     show(g,prim(g,start),"PRIM"); show(g,kruskal(g),"KRUSKAL");
 }
+// Читаем ровно заданные поля одной строки, отклоняя лишние данные.
 template<class... T> void read(T&... xs) {
     std::string line; if(!std::getline(std::cin,line)) throw std::invalid_argument("Unexpected EOF");
     std::istringstream in(line);
     if(!(in>>...>>xs)) throw std::invalid_argument("Invalid row");
     in>>std::ws; if(!in.eof()) throw std::invalid_argument("Extra fields");
 }
+// Проверяем размер, число рёбер и начальную вершину до запуска алгоритмов.
 void interactive() {
     int n,m; read(n,m); Graph g(n);
     if(m<0 || m>2000000) throw std::invalid_argument("E must be in [0,2000000]");
@@ -33,6 +37,7 @@ void interactive() {
     report(g,start);
 }
 volatile double sink=0;
+// Медиана семи серий уменьшает влияние случайных задержек системы.
 template<class F> double measure(F f) {
     sink+=f().weight;
     std::vector<double> samples;
@@ -43,6 +48,7 @@ template<class F> double measure(F f) {
     }
     std::sort(samples.begin(),samples.end()); return samples[3];
 }
+// Генерация графа и проверка равенства стоимостей выполняются вне замеров.
 void benchmark() {
     std::cout<<"BENCHMARK (microseconds; median of 7 batches x 20 runs)\nV density_parameter E Prim_us Kruskal_us\n";
     for(int n:{50,100,200}) for(int density:{20,60,90}) {
@@ -53,6 +59,7 @@ void benchmark() {
         std::cout<<n<<' '<<density<<' '<<g.edges.size()<<' '<<pt<<' '<<kt<<'\n';
     }
 }
+// Демонстрируем связную сеть, дробные веса и минимальный лес несвязного графа.
 void demo() {
     std::cout<<"ROAD NETWORK: A=0 B=1 C=2 D=3 E=4 F=5\n";
     Graph g(6); for(auto e:std::vector<Edge>{{0,1,4},{0,2,3},{1,2,2},{1,3,2},{2,4,3},{3,4,5},{4,5,5}}) g.add(e.u,e.v,e.w);

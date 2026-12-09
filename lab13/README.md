@@ -100,6 +100,7 @@ struct Graph {
         adj.resize(n);
     }
     void check(int v) const { if(v<0 || v>=n) throw std::out_of_range("Invalid vertex"); }
+    // Ребро хранится один раз, а его индекс добавляется в списки смежности концов.
     void add(int u,int v,double w) {
         check(u); check(v);
         if(!std::isfinite(w) || std::abs(w)>1e9) throw std::invalid_argument("Invalid weight");
@@ -108,11 +109,14 @@ struct Graph {
     }
 };
 // Сжатие пути и объединение по размеру.
+// Система непересекающихся множеств проверяет, соединяет ли ребро разные компоненты.
 class DSU {
     std::vector<int> p,s;
 public:
     explicit DSU(int n):p(n),s(n,1) { std::iota(p.begin(),p.end(),0); }
+    // Сжатие пути направляет каждую посещённую вершину сразу к представителю.
     int find(int v) { return p[v]==v ? v : p[v]=find(p[v]); }
+    // Присоединяем меньшее множество к большему; false означает уже общую компоненту.
     bool unite(int u,int v) {
         u=find(u); v=find(v); if(u==v) return false;
         if(s[u]<s[v]) std::swap(u,v);
@@ -124,6 +128,7 @@ struct Result {
     std::vector<int> chosen;
     std::vector<std::vector<int>> components;
 };
+// Восстанавливаем компоненты остовного леса по выбранным рёбрам.
 inline void finish(const Graph& g,Result& r) {
     DSU d(g.n);
     for(int id:r.chosen) { auto e=g.edges[id]; d.unite(e.u,e.v); }
@@ -132,6 +137,7 @@ inline void finish(const Graph& g,Result& r) {
     for(auto& c:groups) if(!c.empty()) r.components.push_back(c);
     std::sort(r.components.begin(),r.components.end());
 }
+// Очередь выбирает самое лёгкое ребро, ведущее в ещё не включённую вершину.
 inline Result prim(const Graph& g,int start) {
     if(g.n==0) return {};
     g.check(start); Result r;
@@ -146,6 +152,7 @@ inline Result prim(const Graph& g,int start) {
         q.push({0,-1,root}); // Новая компонента минимального остовного леса.
         while(!q.empty()) {
             auto [w,id,u]=q.top(); q.pop();
+            // Устаревшее ребро к уже включённой вершине не должно создавать цикл.
             if(used[u]) continue;
             used[u]=true;
             if(id!=-1) { r.chosen.push_back(id); r.weight+=w; }
@@ -157,6 +164,7 @@ inline Result prim(const Graph& g,int start) {
     }
     finish(g,r); return r;
 }
+// Рассматриваем рёбра от лёгких к тяжёлым и добавляем только соединяющие компоненты.
 inline Result kruskal(const Graph& g) {
     std::vector<int> ids(g.edges.size()); std::iota(ids.begin(),ids.end(),0);
     // Сортируем индексы, сохраняя исходный граф и идентичность параллельных рёбер.
@@ -192,6 +200,7 @@ inline Graph randomGraph(int n,int percent,unsigned seed) {
 using namespace lab13;
 void runTests();
 namespace {
+// Печатаем выбранные исходные рёбра, стоимость и компоненты остовного леса.
 void show(const Graph& g,const Result& r,const std::string& label) {
     std::cout<<label<<" weight="<<r.weight<<" edges="<<r.chosen.size()<<'\n';
     for(int id:r.chosen) { auto e=g.edges[id]; std::cout<<e.u<<" - "<<e.v<<" : "<<e.w<<'\n'; }
@@ -200,16 +209,19 @@ void show(const Graph& g,const Result& r,const std::string& label) {
     if(r.components.size()>1) std::cout<<"No spanning tree: minimum spanning forest shown.\n";
     if(!g.n) std::cout<<"Empty network: no roads required.\n";
 }
+// Оба алгоритма обрабатывают один граф для прямого сравнения результата.
 void report(const Graph& g,int start) {
     std::cout<<"V="<<g.n<<" E="<<g.edges.size()<<" Prim start="<<start<<'\n';
     show(g,prim(g,start),"PRIM"); show(g,kruskal(g),"KRUSKAL");
 }
+// Читаем ровно заданные поля одной строки, отклоняя лишние данные.
 template<class... T> void read(T&... xs) {
     std::string line; if(!std::getline(std::cin,line)) throw std::invalid_argument("Unexpected EOF");
     std::istringstream in(line);
     if(!(in>>...>>xs)) throw std::invalid_argument("Invalid row");
     in>>std::ws; if(!in.eof()) throw std::invalid_argument("Extra fields");
 }
+// Проверяем размер, число рёбер и начальную вершину до запуска алгоритмов.
 void interactive() {
     int n,m; read(n,m); Graph g(n);
     if(m<0 || m>2000000) throw std::invalid_argument("E must be in [0,2000000]");
@@ -218,6 +230,7 @@ void interactive() {
     report(g,start);
 }
 volatile double sink=0;
+// Медиана семи серий уменьшает влияние случайных задержек системы.
 template<class F> double measure(F f) {
     sink+=f().weight;
     std::vector<double> samples;
@@ -228,6 +241,7 @@ template<class F> double measure(F f) {
     }
     std::sort(samples.begin(),samples.end()); return samples[3];
 }
+// Генерация графа и проверка равенства стоимостей выполняются вне замеров.
 void benchmark() {
     std::cout<<"BENCHMARK (microseconds; median of 7 batches x 20 runs)\nV density_parameter E Prim_us Kruskal_us\n";
     for(int n:{50,100,200}) for(int density:{20,60,90}) {
@@ -238,6 +252,7 @@ void benchmark() {
         std::cout<<n<<' '<<density<<' '<<g.edges.size()<<' '<<pt<<' '<<kt<<'\n';
     }
 }
+// Демонстрируем связную сеть, дробные веса и минимальный лес несвязного графа.
 void demo() {
     std::cout<<"ROAD NETWORK: A=0 B=1 C=2 D=3 E=4 F=5\n";
     Graph g(6); for(auto e:std::vector<Edge>{{0,1,4},{0,2,3},{1,2,2},{1,3,2},{2,4,3},{3,4,5},{4,5,5}}) g.add(e.u,e.v,e.w);
@@ -299,6 +314,7 @@ void verify(const Graph& g,const Result& r) {
         for(auto e:g.edges) if(e.u==s && e.v!=s) require(visited[e.v] && e.w+1e-9>=mx[e.v]);
     }
 }
+// Для маленьких графов перебираем все подмножества рёбер как независимый эталон.
 double brute(const Graph& g) {
     double best=std::numeric_limits<double>::infinity();
     for(unsigned mask=0;mask<(1U<<g.edges.size());++mask) {
@@ -312,6 +328,7 @@ double brute(const Graph& g) {
 }
 template<class F> void rejects(F action) {bool caught=false;try{action();}catch(const std::exception&){caught=true;}require(caught);}
 }
+// Сравниваем все старты Прима с Краскалом и точным перебором.
 void runTests() {
     Graph empty(0);verify(empty,prim(empty,0));verify(empty,kruskal(empty));
     Graph one(1);one.add(0,0,-5);verify(one,prim(one,0));verify(one,kruskal(one));
@@ -328,6 +345,7 @@ void runTests() {
         if(k.components.size()==1) require(std::abs(k.weight-best)<1e-8);
         else require(std::isinf(best));
     }
+    // На больших графах проверяем сертификат минимальности по свойству цикла.
     for(int n:{50,100,200}) for(int den:{20,60,90}) {
         auto g=randomGraph(n,den,1308+n+den);verify(g,prim(g,n-1));verify(g,kruskal(g));
     }
@@ -347,6 +365,7 @@ import subprocess
 import sys
 
 exe = sys.argv[1]
+# Каждый сценарий задаёт ввод, ожидаемый код завершения и фрагмент результата.
 cases = [
     ('empty', '0 0\n', 0, 'Empty network'),
     ('single', '1 0\n0\n', 0, 'Components: 1'),
@@ -362,6 +381,7 @@ cases = [
     ('missing', '2 1\n', 1, 'Unexpected EOF'),
     ('extra field', '2 0 x\n', 1, 'Extra fields'),
 ]
+# Запускаем программу отдельным процессом и проверяем также сообщения об ошибках.
 for name, data, code, fragment in cases:
     p = subprocess.run([exe, '--interactive'], input=data, text=True, capture_output=True)
     if p.returncode != code or fragment not in p.stdout+p.stderr:

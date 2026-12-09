@@ -18,6 +18,7 @@ struct Graph {
         adj.resize(n);
     }
     void check(int v) const { if(v<0 || v>=n) throw std::out_of_range("Invalid vertex"); }
+    // Ребро хранится один раз, а его индекс добавляется в списки смежности концов.
     void add(int u,int v,double w) {
         check(u); check(v);
         if(!std::isfinite(w) || std::abs(w)>1e9) throw std::invalid_argument("Invalid weight");
@@ -26,11 +27,14 @@ struct Graph {
     }
 };
 // Сжатие пути и объединение по размеру.
+// Система непересекающихся множеств проверяет, соединяет ли ребро разные компоненты.
 class DSU {
     std::vector<int> p,s;
 public:
     explicit DSU(int n):p(n),s(n,1) { std::iota(p.begin(),p.end(),0); }
+    // Сжатие пути направляет каждую посещённую вершину сразу к представителю.
     int find(int v) { return p[v]==v ? v : p[v]=find(p[v]); }
+    // Присоединяем меньшее множество к большему; false означает уже общую компоненту.
     bool unite(int u,int v) {
         u=find(u); v=find(v); if(u==v) return false;
         if(s[u]<s[v]) std::swap(u,v);
@@ -42,6 +46,7 @@ struct Result {
     std::vector<int> chosen;
     std::vector<std::vector<int>> components;
 };
+// Восстанавливаем компоненты остовного леса по выбранным рёбрам.
 inline void finish(const Graph& g,Result& r) {
     DSU d(g.n);
     for(int id:r.chosen) { auto e=g.edges[id]; d.unite(e.u,e.v); }
@@ -50,6 +55,7 @@ inline void finish(const Graph& g,Result& r) {
     for(auto& c:groups) if(!c.empty()) r.components.push_back(c);
     std::sort(r.components.begin(),r.components.end());
 }
+// Очередь выбирает самое лёгкое ребро, ведущее в ещё не включённую вершину.
 inline Result prim(const Graph& g,int start) {
     if(g.n==0) return {};
     g.check(start); Result r;
@@ -64,6 +70,7 @@ inline Result prim(const Graph& g,int start) {
         q.push({0,-1,root}); // Новая компонента минимального остовного леса.
         while(!q.empty()) {
             auto [w,id,u]=q.top(); q.pop();
+            // Устаревшее ребро к уже включённой вершине не должно создавать цикл.
             if(used[u]) continue;
             used[u]=true;
             if(id!=-1) { r.chosen.push_back(id); r.weight+=w; }
@@ -75,6 +82,7 @@ inline Result prim(const Graph& g,int start) {
     }
     finish(g,r); return r;
 }
+// Рассматриваем рёбра от лёгких к тяжёлым и добавляем только соединяющие компоненты.
 inline Result kruskal(const Graph& g) {
     std::vector<int> ids(g.edges.size()); std::iota(ids.begin(),ids.end(),0);
     // Сортируем индексы, сохраняя исходный граф и идентичность параллельных рёбер.
