@@ -10,6 +10,7 @@ void show(const std::vector<int>& values) {
     for (int v:values) std::cout << v << ' ';
     std::cout << '\n';
 }
+// Выводим обходы, компоненты и два пути: минимум дуг и минимум суммарного веса.
 void report(const lab11::GraphMatrix& g, int start, int end) {
     g.print(std::cout);
     if (!g.size()) {
@@ -35,6 +36,7 @@ void report(const lab11::GraphMatrix& g, int start, int end) {
         std::cout << "Weighted distance: " << w->distance << '\n';
     } else std::cout << "Weighted path: unreachable\n";
 }
+// Фиксированный граф содержит цикл, нулевой вес и отдельную компоненту.
 void demo() {
     lab11::GraphMatrix g(8);
     for (auto e:std::vector<std::vector<int>>{{0,1,9},{0,2,1},{1,3,9},
@@ -60,12 +62,14 @@ std::string line() {
     if (!std::getline(std::cin,s)) throw std::runtime_error("Unexpected end of input");
     return s;
 }
+// Свёртка читает все поля строки; после них допускаются только пробелы.
 template<class... T> void read(T&... values) {
     std::istringstream in(line());
     if (!(in >> ... >> values)) throw std::invalid_argument("Invalid input row");
     in >> std::ws;
     if (!in.eof()) throw std::invalid_argument("Extra input fields");
 }
+// Сначала читаем размер и дуги, затем начальную и конечную вершины.
 void interactive() {
     int n,m;
     std::cout << "Enter V E (0<=V<=2000, 0<=E<=V*V):\n";
@@ -87,6 +91,7 @@ void interactive() {
     report(g,start,end);
 }
 }
+// Перед демонстрацией запускаем встроенные проверки корректности.
 int main(int argc,char** argv) {
     try {
         std::cout << std::boolalpha;

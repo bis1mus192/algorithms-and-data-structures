@@ -7,11 +7,13 @@ namespace {
 void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(std::string("Test failed: ")+message);
 }
+// Ошибка должна иметь ожидаемый тип, чтобы не скрыть другой дефект.
 template<class Exception, class F> void rejects(F action) {
     bool caught=false;
     try { action(); } catch (const Exception&) { caught=true; }
     require(caught,"expected exception");
 }
+// Эталонные матрицы проверяют расстояния, достижимость и состав компонент.
 void checkGraph(const lab11::GraphMatrix& g) {
     int n=g.size();
     const long long inf=1000000000000000LL;
@@ -90,6 +92,7 @@ void checkGraph(const lab11::GraphMatrix& g) {
     }
 }
 }
+// Проверяем особые случаи и случайные графы с воспроизводимыми данными.
 void runTests() {
     lab11::GraphMatrix empty(0);
     checkGraph(empty);

@@ -41,7 +41,7 @@
 
 ### 2.2 Представление графа
 
-Матрица смежности - квадратная таблица V × V. Ячейка A[u][v] содержит вес дуги или отдельный признак её отсутствия. Для ориентированного графа симметрия матрицы не требуется. Нулевой вес допустим, поэтому ноль нельзя использовать как признак отсутствующей дуги. В программе используется optional<long long>: nullopt означает отсутствие, значение 0 - существующую дугу нулевого веса.
+Матрица смежности - квадратная таблица V × V. Ячейка A[u][v] содержит вес дуги или отдельный признак её отсутствия. Для ориентированного графа симметрия матрицы не требуется. Нулевой вес допустим, поэтому ноль нельзя использовать как признак отсутствующей дуги. В программе используется `optional<long long>`: nullopt означает отсутствие, значение 0 - существующую дугу нулевого веса.
 
 Список смежности хранит для каждой вершины набор пар (сосед, вес). Он экономнее на разреженных графах и позволяет перебирать только существующие дуги. Матрица удобна для прямой проверки любой пары вершин и плотных графов.
 
@@ -129,6 +129,7 @@ class GraphMatrix {
         if (n < 0 || n > 2000) throw std::invalid_argument("V must be in [0,2000]");
         return n;
     }
+    // Массив parent задаёт обратный путь; разворачиваем его от начала к концу.
     static std::vector<int> restore(int end, const std::vector<int>& parent) {
         std::vector<int> path;
         for (int v = end; v != -1; v = parent[v]) path.push_back(v);
@@ -172,6 +173,7 @@ public:
             out << '\n';
         }
     }
+    // Сразу отмечаем вершину и рекурсивно обходим её ещё не посещённых соседей.
     std::vector<int> dfsRecursive(int start) const {
         check(start);
         std::vector<bool> seen(n_, false);
@@ -202,6 +204,7 @@ public:
         }
         return order;
     }
+    // Очередь обрабатывает вершины слоями, поэтому расстояние измеряется числом дуг.
     SearchResult bfs(int start) const {
         check(start);
         SearchResult r{{},std::vector<int>(n_,-1),std::vector<int>(n_,-1)};
@@ -222,12 +225,14 @@ public:
     int distance(int start, int end) const {
         check(end); return bfs(start).distance[end];
     }
+    // Недостижимая цель даёт пустой путь, остальные пути восстанавливаем по BFS.
     std::vector<int> shortestPath(int start, int end) const {
         check(end);
         auto r=bfs(start);
         if (r.distance[end] == -1) return {};
         return restore(end,r.parent);
     }
+    // Для слабой связности считаем смежными вершины при дуге любого направления.
     std::vector<std::vector<int>> weakComponents() const {
         std::vector<std::vector<int>> result;
         std::vector<bool> seen(n_,false);
@@ -246,6 +251,7 @@ public:
         }
         return result;
     }
+    // Алгоритм Косарайю: порядок выхода DFS, затем обход транспонированного графа.
     std::vector<std::vector<int>> strongComponents() const {
         // Косарайю: времена выхода, затем DFS по транспонированной матрице.
         std::vector<bool> seen(n_,false);
@@ -270,6 +276,7 @@ public:
         std::sort(result.begin(),result.end());
         return result;
     }
+    // Для матрицы выбираем ближайшую непосещённую вершину линейным поиском.
     std::optional<WeightedPath> dijkstra(int start, int end) const {
         check(start); check(end);
         const Weight inf=std::numeric_limits<Weight>::max();
@@ -284,6 +291,7 @@ public:
             if (u==-1 || dist[u]==inf) break;
             used[u]=true;
             if (u==end) break;
+            // Релаксация заменяет расстояние и предка, только если найден более короткий путь.
             for (int v=0; v<n_; ++v)
                 if (!used[v] && a_[u][v] && dist[u]+*a_[u][v]<dist[v]) {
                     dist[v]=dist[u]+*a_[u][v]; parent[v]=u;
@@ -312,6 +320,7 @@ void show(const std::vector<int>& values) {
     for (int v:values) std::cout << v << ' ';
     std::cout << '\n';
 }
+// Выводим обходы, компоненты и два пути: минимум дуг и минимум суммарного веса.
 void report(const lab11::GraphMatrix& g, int start, int end) {
     g.print(std::cout);
     if (!g.size()) {
@@ -337,6 +346,7 @@ void report(const lab11::GraphMatrix& g, int start, int end) {
         std::cout << "Weighted distance: " << w->distance << '\n';
     } else std::cout << "Weighted path: unreachable\n";
 }
+// Фиксированный граф содержит цикл, нулевой вес и отдельную компоненту.
 void demo() {
     lab11::GraphMatrix g(8);
     for (auto e:std::vector<std::vector<int>>{{0,1,9},{0,2,1},{1,3,9},
@@ -362,12 +372,14 @@ std::string line() {
     if (!std::getline(std::cin,s)) throw std::runtime_error("Unexpected end of input");
     return s;
 }
+// Свёртка читает все поля строки; после них допускаются только пробелы.
 template<class... T> void read(T&... values) {
     std::istringstream in(line());
     if (!(in >> ... >> values)) throw std::invalid_argument("Invalid input row");
     in >> std::ws;
     if (!in.eof()) throw std::invalid_argument("Extra input fields");
 }
+// Сначала читаем размер и дуги, затем начальную и конечную вершины.
 void interactive() {
     int n,m;
     std::cout << "Enter V E (0<=V<=2000, 0<=E<=V*V):\n";
@@ -389,6 +401,7 @@ void interactive() {
     report(g,start,end);
 }
 }
+// Перед демонстрацией запускаем встроенные проверки корректности.
 int main(int argc,char** argv) {
     try {
         std::cout << std::boolalpha;
@@ -417,11 +430,13 @@ namespace {
 void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(std::string("Test failed: ")+message);
 }
+// Ошибка должна иметь ожидаемый тип, чтобы не скрыть другой дефект.
 template<class Exception, class F> void rejects(F action) {
     bool caught=false;
     try { action(); } catch (const Exception&) { caught=true; }
     require(caught,"expected exception");
 }
+// Эталонные матрицы проверяют расстояния, достижимость и состав компонент.
 void checkGraph(const lab11::GraphMatrix& g) {
     int n=g.size();
     const long long inf=1000000000000000LL;
@@ -500,6 +515,7 @@ void checkGraph(const lab11::GraphMatrix& g) {
     }
 }
 }
+// Проверяем особые случаи и случайные графы с воспроизводимыми данными.
 void runTests() {
     lab11::GraphMatrix empty(0);
     checkGraph(empty);
@@ -708,7 +724,7 @@ R - число вершин, достижимых из выбранного ст
 
 Сортировка вершин внутри компонент и списка сильных компонент обеспечивает устойчивый вывод. Суммарные расходы сортировки не превышают O(V log V), что не меняет квадратичную оценку матричных обходов. Восстановление пути занимает O(V), но публичный shortestPath сначала выполняет полный BFS. Дейкстра выбирает минимум линейным проходом: применение кучи не устранило бы необходимость просмотра строк матрицы.
 
-Полная матрица занимает Θ(V²) объектов optional<Weight>, плюс O(V) объектов строк. Размер optional зависит от реализации стандартной библиотеки; он включает значение и признак наличия. Таблица ниже показывает число хранимых логических записей для разреженной цепочки и полного ориентированного графа без петель, а не измеренные байты или время:
+Полная матрица занимает Θ(V²) объектов `optional<Weight>`, плюс O(V) объектов строк. Размер optional зависит от реализации стандартной библиотеки; он включает значение и признак наличия. Таблица ниже показывает число хранимых логических записей для разреженной цепочки и полного ориентированного графа без петель, а не измеренные байты или время:
 
 | V | Ячеек матрицы | Дуг цепочки | Записей V + E списка для цепочки | Дуг полного графа без петель |
 | --- | --- | --- | --- | --- |

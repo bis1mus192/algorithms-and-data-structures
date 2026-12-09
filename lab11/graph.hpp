@@ -32,6 +32,7 @@ class GraphMatrix {
         if (n < 0 || n > 2000) throw std::invalid_argument("V must be in [0,2000]");
         return n;
     }
+    // Массив parent задаёт обратный путь; разворачиваем его от начала к концу.
     static std::vector<int> restore(int end, const std::vector<int>& parent) {
         std::vector<int> path;
         for (int v = end; v != -1; v = parent[v]) path.push_back(v);
@@ -75,6 +76,7 @@ public:
             out << '\n';
         }
     }
+    // Сразу отмечаем вершину и рекурсивно обходим её ещё не посещённых соседей.
     std::vector<int> dfsRecursive(int start) const {
         check(start);
         std::vector<bool> seen(n_, false);
@@ -105,6 +107,7 @@ public:
         }
         return order;
     }
+    // Очередь обрабатывает вершины слоями, поэтому расстояние измеряется числом дуг.
     SearchResult bfs(int start) const {
         check(start);
         SearchResult r{{},std::vector<int>(n_,-1),std::vector<int>(n_,-1)};
@@ -125,12 +128,14 @@ public:
     int distance(int start, int end) const {
         check(end); return bfs(start).distance[end];
     }
+    // Недостижимая цель даёт пустой путь, остальные пути восстанавливаем по BFS.
     std::vector<int> shortestPath(int start, int end) const {
         check(end);
         auto r=bfs(start);
         if (r.distance[end] == -1) return {};
         return restore(end,r.parent);
     }
+    // Для слабой связности считаем смежными вершины при дуге любого направления.
     std::vector<std::vector<int>> weakComponents() const {
         std::vector<std::vector<int>> result;
         std::vector<bool> seen(n_,false);
@@ -149,6 +154,7 @@ public:
         }
         return result;
     }
+    // Алгоритм Косарайю: порядок выхода DFS, затем обход транспонированного графа.
     std::vector<std::vector<int>> strongComponents() const {
         // Косарайю: времена выхода, затем DFS по транспонированной матрице.
         std::vector<bool> seen(n_,false);
@@ -173,6 +179,7 @@ public:
         std::sort(result.begin(),result.end());
         return result;
     }
+    // Для матрицы выбираем ближайшую непосещённую вершину линейным поиском.
     std::optional<WeightedPath> dijkstra(int start, int end) const {
         check(start); check(end);
         const Weight inf=std::numeric_limits<Weight>::max();
@@ -187,6 +194,7 @@ public:
             if (u==-1 || dist[u]==inf) break;
             used[u]=true;
             if (u==end) break;
+            // Релаксация заменяет расстояние и предка, только если найден более короткий путь.
             for (int v=0; v<n_; ++v)
                 if (!used[v] && a_[u][v] && dist[u]+*a_[u][v]<dist[v]) {
                     dist[v]=dist[u]+*a_[u][v]; parent[v]=u;
