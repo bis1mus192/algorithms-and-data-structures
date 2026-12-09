@@ -5,6 +5,7 @@
 #include <string>
 using namespace lab14;
 void check(bool ok) { if (!ok) throw std::runtime_error("Test failed"); }
+// Проверяем подпоследовательность двумя индексами, сохраняя исходный порядок.
 template<class T> bool subsequence(const std::vector<T>& sub, const std::vector<T>& seq) {
     std::size_t i=0;
     for (auto v:seq) if (i<sub.size() && v==sub[i]) ++i;
@@ -20,6 +21,7 @@ int main() {
         check(lcs<int>({}, {1}).sequence.empty());
         check(lcs<int>({1,1,1}, {1,1}).sequence.size()==2);
         std::mt19937 rng(1408);
+        // Перебор всех наборов предметов даёт точный эталон стоимости рюкзака.
         for (int t=0;t<300;++t) {
             int n=rng()%11, capacity=rng()%21;
             std::vector<Item> items;
@@ -31,12 +33,14 @@ int main() {
                 if(w<=capacity) best=std::max(best,v);
             }
             auto r=knapsack(items,capacity);
+            // Восстановленный набор должен иметь оптимальную цену и не содержать повторов.
             int w=0,v=0; std::set<int> unique;
             for(int id:r.selected) { check(id>=0 && id<n); unique.insert(id); w+=items[id].weight; v+=items[id].value; }
             check(r.value==best && v==best && w<=capacity && unique.size()==r.selected.size());
             for(int i=0;i<=n;++i) for(int c=0;c<=capacity;++c) check(r.dp[i][c]>=0);
         }
         std::cout << "Knapsack: 300 exhaustive reference comparisons + boundary cases PASS\n";
+        // Перебираем подпоследовательности первого массива и проверяем их во втором.
         for(int t=0;t<300;++t) {
             std::vector<int> a(rng()%11), b(rng()%11);
             for(auto& v:a) v=int(rng()%5)-2;

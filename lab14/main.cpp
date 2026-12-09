@@ -6,16 +6,22 @@
 
 using namespace lab14;
 
+// Ширина столбца учитывает и индексы, и максимальное число в таблице.
 void printTable(const Table& dp) {
+    int width = std::max(4, static_cast<int>(std::to_string(dp.front().size()-1).size())+1);
+    for (const auto& row : dp)
+        for (int value : row)
+            width = std::max(width, static_cast<int>(std::to_string(value).size())+1);
     std::cout << "DP table (row / column):\n    ";
-    for (std::size_t j = 0; j < dp.front().size(); ++j) std::cout << std::setw(4) << j;
+    for (std::size_t j = 0; j < dp.front().size(); ++j) std::cout << std::setw(width) << j;
     std::cout << '\n';
     for (std::size_t i = 0; i < dp.size(); ++i) {
         std::cout << std::setw(4) << i;
-        for (int value : dp[i]) std::cout << std::setw(4) << value;
+        for (int value : dp[i]) std::cout << std::setw(width) << value;
         std::cout << '\n';
     }
 }
+// Выводим оптимальную ценность, индексы, суммарный вес и полную таблицу ДП.
 void printKnapsack(const std::vector<Item>& items, int capacity) {
     auto result = knapsack(items, capacity);
     std::cout << "KNAPSACK 0/1: N=" << items.size() << ", W=" << capacity << '\n';
@@ -28,6 +34,7 @@ void printKnapsack(const std::vector<Item>& items, int capacity) {
     printTable(result.dp);
 }
 template<class T>
+// Показываем исходные последовательности, восстановленную LCS и таблицу длин.
 void printLcs(const std::vector<T>& x, const std::vector<T>& y) {
     auto result = lcs(x, y);
     std::cout << "X: "; for (auto v : x) std::cout << v << ' ';
@@ -36,12 +43,14 @@ void printLcs(const std::vector<T>& x, const std::vector<T>& y) {
     for (auto v : result.sequence) std::cout << v << ' ';
     std::cout << '\n'; printTable(result.dp);
 }
+// getline сохраняет пробелы внутри строк, а EOF считается неполным вводом.
 std::string line() {
     std::string s;
     if (!std::getline(std::cin, s)) throw std::runtime_error("Unexpected EOF");
     if (!s.empty() && s.back() == '\r') s.pop_back();
     return s;
 }
+// Разбираем целые числа по токенам; пустая строка задаёт пустой массив.
 std::vector<int> numbers() {
     std::istringstream input(line()); std::vector<int> result; std::string token;
     while (input >> token) {
@@ -52,6 +61,7 @@ std::vector<int> numbers() {
     }
     return result;
 }
+// Обрабатываем рюкзак, затем LCS двух строк и LCS двух числовых массивов.
 void interactive() {
     std::cout << "Enter N W (N<=100, W<=1000):\n";
     auto sizes = numbers();

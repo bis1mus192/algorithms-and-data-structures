@@ -47,7 +47,7 @@ memo содержит −1 для ещё не вычисленных состо�
 
 Общая подпоследовательность сохраняет порядок элементов, но допускает пропуски. L(i,j) - длина LCS префиксов длины i и j. Нулевая строка и столбец равны 0. Если X[i−1]=Y[j−1], L(i,j)=L(i−1,j−1)+1; иначе L(i,j)=max(L(i−1,j),L(i,j−1)). Таблица заполняется по возрастанию индексов.
 
-Восстановление начинается из правого нижнего угла. При совпадении элементов добавляем элемент и движемся по диагонали. Иначе выбираем соседа с большей длиной; при равенстве идём влево. Полученный обратный ответ разворачиваем. Решений может быть несколько; программа выводит одно. Один шаблон используется для vector<int> и vector<char>.
+Восстановление начинается из правого нижнего угла. При совпадении элементов добавляем элемент и движемся по диагонали. Иначе выбираем соседа с большей длиной; при равенстве идём влево. Полученный обратный ответ разворачиваем. Решений может быть несколько; программа выводит одно. Один шаблон используется для `vector<int>` и `vector<char>`.
 
 ## 3 Постановка задачи
 
@@ -59,7 +59,7 @@ memo содержит −1 для ещё не вычисленных состо�
 
 Ограничения программы: 0≤N≤100, 0≤W≤1000, 1≤weight≤1000000, 0≤value≤1000000. Максимальная сумма ценностей 100000000 помещается в int. Длины строк и массивов не превышают 100. Элементы числовых массивов - значения int, включая отрицательные и повторяющиеся. Строковый режим принимает печатный ASCII, включая пробелы, и сравнивает символы с учётом регистра. Пустые строки и массивы допустимы. Кириллица не входит в строковый режим этой реализации.
 
-Режим без аргументов или --demo показывает фиксированные примеры. --interactive последовательно запрашивает данные: строку N W; N строк weight value; две строки; два массива, каждый в одной строке через пробел. Пустая строка массива задаёт пустой массив. Индексы предметов начинаются с 0. Ошибки ввода завершаются с кодом 1, успех - с кодом 0. Таблицы содержат числовые индексы префиксов, а таблица рюкзака - вместимости в заголовке столбцов.
+Режим без аргументов или --demo показывает фиксированные примеры. --interactive последовательно запрашивает данные: строку N W; N строк weight value; две строки; два массива, каждый в одной строке через пробел. Пустая строка массива задаёт пустой массив. Индексы предметов начинаются с 0. Ошибки ввода завершаются с кодом 1, успех - с кодом 0. Таблицы содержат числовые индексы префиксов, а таблица рюкзака - вместимости в заголовке столбцов. Ширина столбцов автоматически учитывает длину значений и индексов, включая вместимость 1000 и большие суммы ценностей.
 
 Пример полного ввода:
 
@@ -76,6 +76,8 @@ BDCABA
 ```
 
 ## 4 Полный листинг программы с комментариями
+
+Полные тексты исходников и проверок.
 
 ### dp.hpp
 
@@ -98,12 +100,15 @@ inline KnapsackResult knapsack(const std::vector<Item>& items, int capacity) {
         if (item.weight <= 0 || item.weight > 1000000 || item.value < 0 || item.value > 1000000)
             throw std::invalid_argument("Expected 1<=weight<=1000000, 0<=value<=1000000");
     int n = static_cast<int>(items.size());
+    // Значение -1 отмечает невычисленное состояние; допустимые стоимости неотрицательны.
     Table memo(n + 1, std::vector<int>(capacity + 1, -1));
     // Состояние: первые i предметов и доступная вместимость w.
     std::function<int(int,int)> solve = [&](int i, int w) -> int {
         int& answer = memo[i][w];
+        // Повторный запрос состояния возвращает готовое значение без новой рекурсии.
         if (answer != -1) return answer;
         if (i == 0 || w == 0) return answer = 0;
+        // Сначала пропускаем предмет; затем сравниваем с вариантом взять его один раз.
         answer = solve(i - 1, w);
         const auto item = items[i - 1];
         if (item.weight <= w)
@@ -119,6 +124,7 @@ inline KnapsackResult knapsack(const std::vector<Item>& items, int capacity) {
             w -= items[i - 1].weight;
         }
     }
+    // При восстановлении индексы получены от последнего предмета к первому.
     std::reverse(selected.begin(), selected.end());
     // Дозаполняем мемоизацию тем же рекурсивным методом для печати таблицы.
     for (int i = 0; i <= n; ++i)
@@ -128,17 +134,21 @@ inline KnapsackResult knapsack(const std::vector<Item>& items, int capacity) {
 
 template<class T> struct LcsResult { std::vector<T> sequence; Table dp; };
 template<class T>
+// Один шаблон вычисляет LCS как для символов, так и для целых чисел.
 LcsResult<T> lcs(const std::vector<T>& x, const std::vector<T>& y) {
     if (x.size() > 100 || y.size() > 100)
         throw std::invalid_argument("Sequence length must be <=100");
     int m = static_cast<int>(x.size()), n = static_cast<int>(y.size());
+    // Нулевая строка и столбец описывают LCS с пустым префиксом.
     Table dp(m + 1, std::vector<int>(n + 1, 0));
+    // При совпадении берём диагональ плюс один, иначе максимум соседних состояний.
     for (int i = 1; i <= m; ++i)
         for (int j = 1; j <= n; ++j)
             dp[i][j] = x[i - 1] == y[j - 1] ? dp[i - 1][j - 1] + 1
                          : std::max(dp[i - 1][j], dp[i][j - 1]);
     std::vector<T> sequence;
     int i = m, j = n;
+    // Идём по таблице назад; при равенстве двух вариантов выбираем движение влево.
     while (i > 0 && j > 0) {
         if (x[i - 1] == y[j - 1]) {
             sequence.push_back(x[i - 1]); --i; --j;
@@ -162,16 +172,22 @@ LcsResult<T> lcs(const std::vector<T>& x, const std::vector<T>& y) {
 
 using namespace lab14;
 
+// Ширина столбца учитывает и индексы, и максимальное число в таблице.
 void printTable(const Table& dp) {
+    int width = std::max(4, static_cast<int>(std::to_string(dp.front().size()-1).size())+1);
+    for (const auto& row : dp)
+        for (int value : row)
+            width = std::max(width, static_cast<int>(std::to_string(value).size())+1);
     std::cout << "DP table (row / column):\n    ";
-    for (std::size_t j = 0; j < dp.front().size(); ++j) std::cout << std::setw(4) << j;
+    for (std::size_t j = 0; j < dp.front().size(); ++j) std::cout << std::setw(width) << j;
     std::cout << '\n';
     for (std::size_t i = 0; i < dp.size(); ++i) {
         std::cout << std::setw(4) << i;
-        for (int value : dp[i]) std::cout << std::setw(4) << value;
+        for (int value : dp[i]) std::cout << std::setw(width) << value;
         std::cout << '\n';
     }
 }
+// Выводим оптимальную ценность, индексы, суммарный вес и полную таблицу ДП.
 void printKnapsack(const std::vector<Item>& items, int capacity) {
     auto result = knapsack(items, capacity);
     std::cout << "KNAPSACK 0/1: N=" << items.size() << ", W=" << capacity << '\n';
@@ -184,6 +200,7 @@ void printKnapsack(const std::vector<Item>& items, int capacity) {
     printTable(result.dp);
 }
 template<class T>
+// Показываем исходные последовательности, восстановленную LCS и таблицу длин.
 void printLcs(const std::vector<T>& x, const std::vector<T>& y) {
     auto result = lcs(x, y);
     std::cout << "X: "; for (auto v : x) std::cout << v << ' ';
@@ -192,12 +209,14 @@ void printLcs(const std::vector<T>& x, const std::vector<T>& y) {
     for (auto v : result.sequence) std::cout << v << ' ';
     std::cout << '\n'; printTable(result.dp);
 }
+// getline сохраняет пробелы внутри строк, а EOF считается неполным вводом.
 std::string line() {
     std::string s;
     if (!std::getline(std::cin, s)) throw std::runtime_error("Unexpected EOF");
     if (!s.empty() && s.back() == '\r') s.pop_back();
     return s;
 }
+// Разбираем целые числа по токенам; пустая строка задаёт пустой массив.
 std::vector<int> numbers() {
     std::istringstream input(line()); std::vector<int> result; std::string token;
     while (input >> token) {
@@ -208,6 +227,7 @@ std::vector<int> numbers() {
     }
     return result;
 }
+// Обрабатываем рюкзак, затем LCS двух строк и LCS двух числовых массивов.
 void interactive() {
     std::cout << "Enter N W (N<=100, W<=1000):\n";
     auto sizes = numbers();
@@ -257,6 +277,7 @@ int main(int argc, char** argv) {
 #include <string>
 using namespace lab14;
 void check(bool ok) { if (!ok) throw std::runtime_error("Test failed"); }
+// Проверяем подпоследовательность двумя индексами, сохраняя исходный порядок.
 template<class T> bool subsequence(const std::vector<T>& sub, const std::vector<T>& seq) {
     std::size_t i=0;
     for (auto v:seq) if (i<sub.size() && v==sub[i]) ++i;
@@ -272,6 +293,7 @@ int main() {
         check(lcs<int>({}, {1}).sequence.empty());
         check(lcs<int>({1,1,1}, {1,1}).sequence.size()==2);
         std::mt19937 rng(1408);
+        // Перебор всех наборов предметов даёт точный эталон стоимости рюкзака.
         for (int t=0;t<300;++t) {
             int n=rng()%11, capacity=rng()%21;
             std::vector<Item> items;
@@ -283,12 +305,14 @@ int main() {
                 if(w<=capacity) best=std::max(best,v);
             }
             auto r=knapsack(items,capacity);
+            // Восстановленный набор должен иметь оптимальную цену и не содержать повторов.
             int w=0,v=0; std::set<int> unique;
             for(int id:r.selected) { check(id>=0 && id<n); unique.insert(id); w+=items[id].weight; v+=items[id].value; }
             check(r.value==best && v==best && w<=capacity && unique.size()==r.selected.size());
             for(int i=0;i<=n;++i) for(int c=0;c<=capacity;++c) check(r.dp[i][c]>=0);
         }
         std::cout << "Knapsack: 300 exhaustive reference comparisons + boundary cases PASS\n";
+        // Перебираем подпоследовательности первого массива и проверяем их во втором.
         for(int t=0;t<300;++t) {
             std::vector<int> a(rng()%11), b(rng()%11);
             for(auto& v:a) v=int(rng()%5)-2;
@@ -317,9 +341,12 @@ import sys
 
 exe = sys.argv[1]
 valid = '4 10\n2 3\n3 4\n4 5\n5 8\nABCBDAB\nBDCABA\n1 2 3\n2 3 4\n'
+# Каждый сценарий задаёт ввод, ожидаемый код завершения и фрагмент результата.
 cases = [
     ('example', valid, 0, 'Maximum value: 15'),
     ('empty', '0 0\n\n\n\n\n', 0, 'LCS length: 0'),
+    ('large values', '2 2\n1 1000000\n1 1000000\n\n\n\n\n', 0, 'Maximum value: 2000000'),
+    ('wide capacity', '0 1000\n\n\n\n\n', 0, 'W=1000'),
     ('N negative', '-1 0\n', 1, 'Invalid N W'),
     ('N limit', '101 0\n', 1, 'Invalid N W'),
     ('W negative', '0 -1\n', 1, 'Invalid N W'),
@@ -333,16 +360,25 @@ cases = [
     ('long string', '0 0\n'+'a'*101+'\na\n', 1, 'Sequence length'),
     ('long array', '0 0\na\na\n'+'1 '*101+'\n', 1, 'Too many numbers'),
 ]
+# Запускаем программу отдельным процессом и проверяем также сообщения об ошибках.
 for name, data, code, fragment in cases:
     p = subprocess.run([exe, '--interactive'], input=data, text=True, capture_output=True, timeout=10)
     if p.returncode != code or fragment not in p.stdout+p.stderr:
         raise RuntimeError((name, p.returncode, p.stdout, p.stderr))
+    if name in ('large values', 'wide capacity'):
+        table = p.stdout.split('DP table (row / column):\n', 1)[1].split('Enter string', 1)[0]
+        rows = [list(map(int, row.split())) for row in table.strip().splitlines()]
+        width = 3 if name == 'large values' else 1001
+        if rows[0] != list(range(width)) or any(len(row) != width+1 for row in rows[1:]):
+            raise RuntimeError((name, 'DP table columns are not separated'))
+        if name == 'large values' and rows[-1] != [2, 0, 1000000, 2000000]:
+            raise RuntimeError((name, 'wrong DP table values'))
     print('PASS:', name)
 for args in (['--unknown'], ['--demo', 'extra']):
     p = subprocess.run([exe]+args, capture_output=True, timeout=10)
     if p.returncode != 1:
         raise RuntimeError(args)
-print('CLI: 16/16 PASSED')
+print(f'CLI: {len(cases)+2}/{len(cases)+2} PASSED')
 ```
 
 ## 5 Результаты работы
@@ -389,7 +425,7 @@ print('CLI: 16/16 PASSED')
 | Рюкзак: 300 наборов, N≤10 | Перебор всех подмножеств, сравнение максимума, проверка веса, суммы ценностей и уникальности выбранных индексов | Пройдено |
 | LCS: 300 пар, длины≤10 | Перебор подпоследовательностей первого массива, проверка вхождения во второй и максимальной длины | Пройдено |
 | Граничные случаи | Пустые данные, нулевая вместимость, слишком тяжёлый предмет, запрет повторного выбора, повторы элементов | Пройдено |
-| Консоль: 16 проверок | Корректный и пустой ввод, пределы размеров, ошибки, переполнение числа, лишние поля и аргументы, конец ввода | Пройдено |
+| Консоль: 18 проверок | Корректный и пустой ввод, пределы размеров, ошибки, переполнение числа, лишние поля и аргументы, конец ввода; разделение столбцов при больших ценностях и W=1000 | Пройдено |
 
 Генератор mt19937 использует seed=1408. Полный перебор служит независимым эталоном для небольших входов. Для LCS проверяется не только длина, но и принадлежность восстановленного ответа обеим последовательностям.
 
